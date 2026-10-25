@@ -23,8 +23,8 @@
           <p class="eyebrow">Winning code</p>
           <h1>Claim the pot</h1>
           <p class="lede">
-            Enter the one-time code from the room and the wallet that should receive the USDC. The payout
-            leaves the merchant's Tokenpe wallet.
+            Enter the one-time code from the room, the token you want to be paid in, and the wallet
+            that should receive it.
           </p>
         </div>
         <div class="share">
@@ -40,8 +40,13 @@
           <span>Winning code</span>
           <input id="code" class="mono" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" spellcheck="false" />
         </label>
+        <div class="field" id="token-field" hidden>
+          <span>Payout token</span>
+          <select id="payout-option"></select>
+          <p class="hint" id="payout-hint" hidden></p>
+        </div>
         <label class="field">
-          <span>Payout wallet (EVM)</span>
+          <span>Payout wallet</span>
           <input id="wallet" class="mono" placeholder="0x…" autocomplete="off" spellcheck="false" />
         </label>
         <button class="btn primary" id="claim-btn">Claim <span id="pot-preview-2">$2.00</span></button>

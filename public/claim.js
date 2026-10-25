@@ -9,6 +9,45 @@ let config = null;
 let claimId = null;
 let timer = null;
 let inFlight = false;
+let payoutOptions = [];
+
+function selectedOption() {
+  const select = $("payout-option");
+  if (!select || !select.value || $("token-field").hidden) return null;
+  return payoutOptions.find((option) => option.id === select.value) || null;
+}
+
+function validAddress(family, value) {
+  if (family === "EVM") return /^0x[a-fA-F0-9]{40}$/.test(value);
+  if (family === "SOL") return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
+  if (family === "BTC") return /^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,90}$/.test(value);
+  return value.length >= 16;
+}
+
+function addressError(family) {
+  if (family === "SOL") return "Enter a Solana wallet address.";
+  if (family === "EVM") return "Enter an EVM wallet address: 0x followed by 40 hex characters.";
+  if (family === "BTC") return "Enter a Bitcoin wallet address.";
+  return `Enter a ${family} wallet address.`;
+}
+
+function updatePayoutHint() {
+  const option = selectedOption();
+  const hint = $("payout-hint");
+  if (!option) {
+    hint.hidden = true;
+    hint.textContent = "";
+    $("wallet").placeholder = "0x…";
+    return;
+  }
+  hint.hidden = false;
+  hint.textContent =
+    option.id === config?.payout?.asset
+      ? "Direct transfer from the merchant's custody wallet."
+      : `Cross-chain Dynamic flow to ${option.chain}.`;
+  $("wallet").placeholder =
+    option.family === "SOL" ? "Base58 Solana address" : option.family === "EVM" ? "0x…" : "Wallet address";
+}
 
 const COPY = {
   pending: ["Verifying the code", "Checking the code and the merchant balance."],
@@ -37,6 +76,11 @@ function renderClaim(claim) {
         <strong>${esc(title)}</strong>
         <p>${text}</p>
         <p>${money(claim.potUsd)} pot → <span class="mono">${esc(claim.walletAddress)}</span></p>
+        ${
+          claim.destChain
+            ? `<p>${esc(claim.destChain)}${claim.destSymbol ? ` · ${esc(claim.destSymbol)}` : ""}</p>`
+            : ""
+        }
         ${
           claim.simulated
             ? "<p>Simulated release. No funds moved from the merchant wallet.</p>"
@@ -91,15 +135,23 @@ async function pollClaim() {
 $("claim-btn").addEventListener("click", async () => {
   const code = $("code").value.trim();
   const walletAddress = $("wallet").value.trim();
+  const option = selectedOption();
   if (!code) return toast(toastEl, "Enter the winning code.");
-  if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
-    return toast(toastEl, "Enter an EVM wallet address: 0x followed by 40 hex characters.");
+
+  const family = option?.family || "EVM";
+  if (!validAddress(family, walletAddress)) {
+    return toast(toastEl, addressError(family));
   }
 
   const button = $("claim-btn");
   button.disabled = true;
   try {
-    const res = await api("/api/claims", { method: "POST", body: { code, walletAddress } });
+    const payload = { code, walletAddress };
+    if (option) {
+      payload.destChainId = option.chainId;
+      payload.destAsset = option.id;
+    }
+    const res = await api("/api/claims", { method: "POST", body: payload });
     claimId = res.claimId;
     renderClaim({
       id: res.claimId,
@@ -108,6 +160,8 @@ $("claim-btn").addEventListener("click", async () => {
       walletAddress,
       payoutMode: config.payoutMode,
       amountRequestedUsd: res.potUsd,
+      destChain: option?.chain || null,
+      destSymbol: option?.symbol || null,
     });
     pollClaim();
     timer = setInterval(pollClaim, 1200);
@@ -139,6 +193,26 @@ async function boot() {
       config.payoutMode === "simulated"
         ? "Simulation mode: the claim is recorded and marked paid without moving USDC."
         : "The payout is a real withdrawal from the merchant's Tokenpe balance, grossed up so the winner receives the full pot.";
+
+    try {
+      const catalog = await api("/api/payout-options");
+      payoutOptions = Array.isArray(catalog.options) ? catalog.options : [];
+      if (payoutOptions.length) {
+        $("token-field").hidden = false;
+        $("payout-option").innerHTML = payoutOptions
+          .map((option) => {
+            const direct = option.id === catalog.sourceAsset ? " · direct" : "";
+            return `<option value="${esc(option.id)}">${esc(option.chain)} · ${esc(
+              option.symbol,
+            )}${direct}</option>`;
+          })
+          .join("");
+        $("payout-option").addEventListener("change", updatePayoutHint);
+        updatePayoutHint();
+      }
+    } catch {
+      // Keep the default payout with an EVM address if the catalog is unreachable.
+    }
 
     if (roomId) {
       const session = readSession(roomId);

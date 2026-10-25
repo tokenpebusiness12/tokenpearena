@@ -31,7 +31,14 @@ function renderClaims(data) {
               <td class="mono">${esc(claim.id)}<br /><span class="hint">${esc(claim.roomId)}</span></td>
               <td>${money(claim.potUsd)}<br /><span class="hint">${esc(modeLabel(claim.payoutMode))}</span></td>
               <td><span class="pill" data-status="${esc(claim.status)}">${esc(claim.status.replace("_", " "))}</span></td>
-              <td class="mono">${esc(claim.walletAddress.slice(0, 10))}…${esc(claim.walletAddress.slice(-6))}</td>
+              <td>
+                <span class="mono">${esc(claim.walletAddress.slice(0, 10))}…${esc(claim.walletAddress.slice(-6))}</span>
+                ${
+                  claim.destChain
+                    ? `<br /><span class="hint">${esc(claim.destChain)} · ${esc(claim.destSymbol || "")}</span>`
+                    : ""
+                }
+              </td>
               <td>
                 ${
                   claim.txHash

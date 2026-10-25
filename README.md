@@ -92,8 +92,8 @@ money, because a claim id is the withdrawal idempotency key.
 4. **Pick rock, paper or scissors.** Picks stay hidden until both players have chosen. A draw
    replays the round with no extra deposit.
 5. The winner sees the pot and an eight-character code. The loser sees the reveal.
-6. The winner opens **Claim to my wallet**, enters the code (pre-filled from their session) and
-   the EVM address to be paid to.
+6. The winner opens **Claim to my wallet**, enters the code (pre-filled from their session),
+   chooses the payout token, and enters the wallet address for that chain.
 7. The claim page polls until `paid`, showing the tx hash. `/console` (Basic auth) shows the
    merchant balance, deposits, rooms and claims, and can retry a failed payout.
 
@@ -120,6 +120,11 @@ and simulated releases; nothing pretends to be an on-chain transfer.
   The source/destination pair chooses the mode: `solana:usdc → 8453` is a Dynamic **flow**;
   same-chain custody → direct. The claim page shows the flow id and keeps polling until the
   withdrawal settles, even if it outlives the first request.
+- **Destination** = the winner picks from `GET /api/payout-options`, which mirrors Tokenpe's
+  `withdrawTokens` catalog. On this deployment that is USDC/USDT on Arbitrum, Base, Ethereum,
+  Polygon and Solana. The claim stores the chosen chain/asset and the payout uses them; the
+  address is validated per family (EVM `0x…`, Solana base58). A token the catalog does not list
+  is rejected before the code is consumed.
 - **Fees** are the merchant's: the request is grossed up to `pot + feeUsd + gasCostUsd`, and the
   quote is re-checked so `netUsd === pot`. The winner receives the full pot.
 - **Balance** is checked against the quote's `available` before creating the withdrawal.
@@ -136,7 +141,8 @@ and simulated releases; nothing pretends to be an on-chain transfer.
 | `GET /api/rooms/:id?token=` | Poll the room (token reveals your private view) |
 | `POST /api/rooms/:id/pick` | Submit a move; resolves when both are in |
 | `POST /api/demo/pay` | Demo-only local funding |
-| `POST /api/claims` | Redeem a code to a wallet address |
+| `POST /api/claims` | Redeem a code to a wallet address and token |
+| `GET /api/payout-options` | The payout token catalog the API will accept |
 | `GET /api/claims/:id` | Claim/payout status |
 | `GET /api/config` | Public config and active payout mode |
 | `GET /healthz` | Liveness and mode flags |
@@ -171,6 +177,10 @@ simulated and API-key modes).
   (`destChainId=8453`); the quote reports `feeUsd: 0.00` and `gasCostUsd: 0.00`.
 - **The payout spends the whole balance.** The wallet holds `2.00` USDC, exactly one pot. A second
   real claim fails until more USDC arrives.
+- **Only the tokens in the payout catalog can be paid.** The deployed catalog's `destinations`
+  (native-coin flows) is empty, so ETH/SOL/BTC payouts are not offered. Adding a chain or token
+  requires Tokenpe's payout catalog to expose it first; the arena never offers a quote the API
+  would reject.
 - **A real deposit needs a funded buyer** on a supported mainnet rail.
 - **Dynamic's webhook target is still the old Vercel app**, so confirmation is poll-driven; the
   arena's 3s poll is the status channel. No webhook receiver is needed for this demo.

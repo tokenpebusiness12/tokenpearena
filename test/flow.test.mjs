@@ -409,6 +409,165 @@ test("a payout shortfall fails with the real reason, not the logger", async () =
   }
 });
 
+test("the winner can pick any payout token the API supports", async () => {
+  const fake = await startFake();
+  const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
+  const app = await boot({ fake, dir, mode: "portal" });
+
+  try {
+    const { roomId, tokenA, tokenB } = await setupGame(app.base);
+
+    await call(app.base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenA, move: "paper" },
+    });
+    await call(app.base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenB, move: "rock" },
+    });
+
+    const winner = await call(app.base, `/api/rooms/${roomId}`, {
+      headers: { "X-Player-Token": tokenA },
+    });
+
+    const options = await call(app.base, "/api/payout-options");
+    assert.equal(options.status, 200);
+    assert.ok(options.body.options.some((option) => option.id === "ethereum:usdc"));
+    assert.equal(options.body.sourceAsset, "base:usdc");
+
+    const claim = await call(app.base, "/api/claims", {
+      method: "POST",
+      body: {
+        code: winner.body.result.claimCode,
+        walletAddress: `0x${"ab".repeat(20)}`,
+        destChainId: "1",
+        destAsset: "ethereum:usdc",
+      },
+    });
+    assert.equal(claim.status, 200);
+
+    const state = await call(app.base, `/api/claims/${claim.body.claimId}`);
+    assert.equal(state.body.claim.status, "paid");
+    assert.equal(state.body.claim.destChain, "Ethereum");
+    assert.equal(state.body.claim.destSymbol, "USDC");
+
+    const sent = fake.calls.portalCreate.at(-1).body;
+    assert.equal(sent.destChainId, "1");
+    assert.equal(sent.destAsset, "ethereum:usdc");
+  } finally {
+    await app.close();
+    await fake.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a Solana address is accepted for a Solana token", async () => {
+  const fake = await startFake();
+  const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
+  const app = await boot({ fake, dir, mode: "portal" });
+
+  try {
+    const { roomId, tokenA, tokenB } = await setupGame(app.base);
+
+    await call(app.base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenA, move: "scissors" },
+    });
+    await call(app.base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenB, move: "paper" },
+    });
+
+    const winner = await call(app.base, `/api/rooms/${roomId}`, {
+      headers: { "X-Player-Token": tokenA },
+    });
+
+    const solana = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
+    const claim = await call(app.base, "/api/claims", {
+      method: "POST",
+      body: {
+        code: winner.body.result.claimCode,
+        walletAddress: solana,
+        destChainId: "101",
+        destAsset: "solana:usdc",
+      },
+    });
+    assert.equal(claim.status, 200);
+
+    const state = await call(app.base, `/api/claims/${claim.body.claimId}`);
+    assert.equal(state.body.claim.status, "paid");
+    assert.equal(state.body.claim.destChain, "Solana");
+
+    const sent = fake.calls.portalCreate.at(-1).body;
+    assert.equal(sent.destChainId, "101");
+    assert.equal(sent.destAsset, "solana:usdc");
+    assert.equal(sent.destAddress, solana);
+  } finally {
+    await app.close();
+    await fake.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the claim rejects a wrong-family address or an unknown token", async () => {
+  const fake = await startFake();
+  const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
+  const app = await boot({ fake, dir, mode: "portal" });
+
+  try {
+    const { roomId, tokenA, tokenB } = await setupGame(app.base);
+
+    await call(app.base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenA, move: "paper" },
+    });
+    await call(app.base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenB, move: "rock" },
+    });
+
+    const winner = await call(app.base, `/api/rooms/${roomId}`, {
+      headers: { "X-Player-Token": tokenA },
+    });
+    const code = winner.body.result.claimCode;
+    const evm = `0x${"ab".repeat(20)}`;
+    const solana = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
+
+    let res = await call(app.base, "/api/claims", {
+      method: "POST",
+      body: { code, walletAddress: evm, destChainId: "101", destAsset: "solana:usdc" },
+    });
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /Solana/);
+
+    res = await call(app.base, "/api/claims", {
+      method: "POST",
+      body: { code, walletAddress: solana, destChainId: "1", destAsset: "ethereum:usdc" },
+    });
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /EVM/);
+
+    res = await call(app.base, "/api/claims", {
+      method: "POST",
+      body: { code, walletAddress: evm, destChainId: "1", destAsset: "doge:usdc" },
+    });
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /supported payout/);
+
+    // Validation failures must not consume the code.
+    res = await call(app.base, "/api/claims", {
+      method: "POST",
+      body: { code, walletAddress: evm, destChainId: "8453", destAsset: "base:usdc" },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.status, "paid");
+  } finally {
+    await app.close();
+    await fake.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("a delayed Dynamic flow settles through the claim poll", async () => {
   const fake = await startFake({ settleOnCreate: false });
   const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));

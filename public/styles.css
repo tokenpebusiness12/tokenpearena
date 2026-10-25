@@ -194,7 +194,8 @@ h3 {
   text-transform: uppercase;
 }
 
-input {
+input,
+select {
   width: 100%;
   padding: 12px 14px;
   border: 1px solid var(--line);
@@ -206,11 +207,16 @@ input {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+select {
+  cursor: pointer;
+}
+
 input::placeholder {
   color: #555c73;
 }
 
-input:focus {
+input:focus,
+select:focus {
   outline: none;
   border-color: rgba(124, 92, 255, 0.7);
   box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.18);

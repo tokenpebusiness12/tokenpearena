@@ -144,6 +144,25 @@ export async function startFake({
       });
     }
 
+    if (req.method === "GET" && path === "/api/portal/payout-addresses") {
+      if (auth !== "Bearer ps_fake") return json(res, 401, { error: "Sign in required." });
+      return json(res, 200, {
+        payoutAddresses: [],
+        cooldownSeconds: 0,
+        families: [
+          { family: "EVM", label: "EVM" },
+          { family: "SOL", label: "Solana" },
+        ],
+        destinations: {},
+        withdrawTokens: [
+          { id: "solana:usdc", chainId: "101", chain: "Solana", family: "SOL", symbol: "USDC" },
+          { id: "solana:usdt", chainId: "101", chain: "Solana", family: "SOL", symbol: "USDT" },
+          { id: "base:usdc", chainId: "8453", chain: "Base", family: "EVM", symbol: "USDC" },
+          { id: "ethereum:usdc", chainId: "1", chain: "Ethereum", family: "EVM", symbol: "USDC" },
+        ],
+      });
+    }
+
     if (req.method === "POST" && path === "/api/portal/withdrawals/quote") {
       if (auth !== "Bearer ps_fake") return json(res, 401, { error: "Sign in required." });
       const body = await readJson(req);
