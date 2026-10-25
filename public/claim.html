@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Claim the pot · Tokenpe Arena</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="/favicon.svg" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><span class="mark"></span> Tokenpe Arena</a>
+      <div class="topbar-right">
+        <span class="pill" id="network-pill" data-network="testnet">…</span>
+        <span class="pill" id="payout-badge">…</span>
+        <a class="link" href="/console">Merchant console</a>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="room-head">
+        <div>
+          <p class="eyebrow">Winning code</p>
+          <h1>Claim the pot</h1>
+          <p class="lede">
+            Enter the one-time code from the room and the wallet that should receive the USDC. The payout
+            leaves the merchant's Tokenpe wallet.
+          </p>
+        </div>
+        <div class="share">
+          <span class="label">Pot</span>
+          <strong id="pot-preview">$2.00</strong>
+        </div>
+      </section>
+
+      <section class="card claim-form" id="form-card">
+        <h2>Redeem your code</h2>
+        <p class="hint" id="expiry">The code is single-use and bound to the winning game.</p>
+        <label class="field">
+          <span>Winning code</span>
+          <input id="code" class="mono" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>Payout wallet (EVM)</span>
+          <input id="wallet" class="mono" placeholder="0x…" autocomplete="off" spellcheck="false" />
+        </label>
+        <button class="btn primary" id="claim-btn">Claim <span id="pot-preview-2">$2.00</span></button>
+        <p class="hint" id="mode-note"></p>
+      </section>
+
+      <section class="card claim-status" id="status-card" hidden>
+        <h2>Payout status</h2>
+        <div id="status-body"></div>
+        <p class="hint" id="status-hint"></p>
+        <a class="link" href="/console" id="console-link" hidden>Open the merchant console to retry</a>
+      </section>
+
+      <div class="toast" id="toast" hidden></div>
+    </main>
+
+    <script type="module" src="/claim.js"></script>
+  </body>
+</html>

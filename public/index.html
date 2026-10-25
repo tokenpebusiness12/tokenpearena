@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tokenpe Arena — two players, one pot</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="/favicon.svg" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><span class="mark"></span> Tokenpe Arena</a>
+      <div class="topbar-right">
+        <span class="pill" id="network-pill" data-network="testnet">…</span>
+        <span class="pill" id="payout-badge">…</span>
+        <a class="link" href="/console">Merchant console</a>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Two players · one pot</p>
+          <h1>Winner takes the pot,<br /><span class="accent">paid from the merchant wallet.</span></h1>
+          <p class="lede">
+            Both players deposit through the real Tokenpe hosted checkout. The winner gets a one-time
+            code and claims the pot to their own wallet.
+          </p>
+          <div class="flow">
+            <span>1 · Deposit</span><i></i><span>2 · Play</span><i></i><span>3 · Claim</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Create a room</h2>
+          <p class="hint">You open seat A. The second player joins with a code.</p>
+          <label class="field">
+            <span>Your name</span>
+            <input id="create-name" maxlength="24" placeholder="Ada" autocomplete="nickname" />
+          </label>
+          <button class="btn primary" id="create-btn">Create room · $<span id="entry-fee">1.00</span></button>
+          <p class="hint">Nothing is charged until both players press deposit.</p>
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <h2>Join a room</h2>
+          <p class="hint">Ask the host for their six-character join code.</p>
+          <label class="field">
+            <span>Join code</span>
+            <input id="join-code" maxlength="8" placeholder="K7M4QP" class="mono" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>Your name</span>
+            <input id="join-name" maxlength="24" placeholder="Grace" autocomplete="nickname" />
+          </label>
+          <button class="btn" id="join-btn">Join game</button>
+        </div>
+
+        <div class="card muted-card">
+          <h2>How the money moves</h2>
+          <ol class="steps">
+            <li>Each player pays the entry fee into the merchant's Tokenpe balance through the hosted checkout.</li>
+            <li>Rock beats scissors, scissors beats paper, paper beats rock. A draw replays the round with no extra deposit.</li>
+            <li>The winner redeems a one-time code and the pot is withdrawn from the merchant wallet to their address.</li>
+          </ol>
+          <p class="hint" id="mode-note"></p>
+        </div>
+      </section>
+
+      <div class="toast" id="toast" hidden></div>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

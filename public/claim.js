@@ -1,0 +1,154 @@
+import { api, esc, money, modeLabel, readSession, toast } from "/ui.js";
+
+const $ = (id) => document.getElementById(id);
+const toastEl = $("toast");
+const params = new URLSearchParams(location.search);
+const roomId = params.get("room");
+
+let config = null;
+let claimId = null;
+let timer = null;
+let inFlight = false;
+
+const COPY = {
+  pending: ["Verifying the code", "Checking the code and the merchant balance."],
+  processing: ["Releasing the pot", "The withdrawal is leaving the merchant wallet now."],
+  pending_approval: ["Waiting for approval", "This withdrawal is above the approval threshold."],
+  paid: ["Paid", "The pot left the merchant wallet."],
+  failed: ["Payout failed", "The merchant console can retry this claim."],
+};
+
+function renderClaim(claim) {
+  const [title, text] = COPY[claim.status] || ["Working", "Updating the claim."];
+  const terminal = claim.status === "paid" || claim.status === "failed";
+  const waiting = !terminal && claim.status !== "pending_approval";
+  const explorer = config?.payout?.explorer || "https://sepolia.basescan.org";
+
+  $("status-card").hidden = false;
+  $("form-card").hidden = true;
+  $("status-body").innerHTML = `
+    <div class="status-card">
+      ${waiting ? '<span class="spinner"></span>' : `<span class="pill" data-status="${esc(claim.status)}">${esc(claim.status.replace("_", " "))}</span>`}
+      <div>
+        <strong>${esc(title)}</strong>
+        <p>${text}</p>
+        <p>${money(claim.potUsd)} pot → <span class="mono">${esc(claim.walletAddress)}</span></p>
+        ${
+          claim.simulated
+            ? "<p>Simulated release. No funds moved from the merchant wallet.</p>"
+            : claim.txHash
+              ? `<p>Transaction <a class="link mono" href="${esc(explorer)}/tx/${esc(claim.txHash)}" target="_blank" rel="noreferrer">${esc(claim.txHash.slice(0, 18))}…</a></p>`
+              : ""
+        }
+        ${claim.error ? `<p class="error">${esc(claim.error)}</p>` : ""}
+        ${claim.notes ? `<p>${esc(claim.notes)}</p>` : ""}
+        <p>Requested ${money(claim.amountRequestedUsd || claim.potUsd)} · ${esc(modeLabel(claim.payoutMode))}${
+          claim.withdrawalId ? ` · withdrawal <span class="mono">${esc(claim.withdrawalId)}</span>` : ""
+        }</p>
+      </div>
+    </div>`;
+  $("console-link").hidden = claim.status !== "failed";
+  $("status-hint").textContent =
+    claim.status === "paid"
+      ? "Keep this page open as your receipt."
+      : claim.status === "failed"
+        ? "Retry from the merchant console, or ask the operator to fix the payout and release it again."
+        : "This page updates by itself.";
+}
+
+async function pollClaim() {
+  if (inFlight || !claimId) return;
+  inFlight = true;
+  try {
+    const res = await api(`/api/claims/${encodeURIComponent(claimId)}`);
+    renderClaim(res.claim);
+    if (res.claim.status === "paid" || res.claim.status === "failed") {
+      clearInterval(timer);
+      timer = null;
+    }
+  } catch (err) {
+    toast(toastEl, err.message);
+  } finally {
+    inFlight = false;
+  }
+}
+
+$("claim-btn").addEventListener("click", async () => {
+  const code = $("code").value.trim();
+  const walletAddress = $("wallet").value.trim();
+  if (!code) return toast(toastEl, "Enter the winning code.");
+  if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
+    return toast(toastEl, "Enter an EVM wallet address: 0x followed by 40 hex characters.");
+  }
+
+  const button = $("claim-btn");
+  button.disabled = true;
+  try {
+    const res = await api("/api/claims", { method: "POST", body: { code, walletAddress } });
+    claimId = res.claimId;
+    renderClaim({
+      id: res.claimId,
+      status: res.status || "processing",
+      potUsd: res.potUsd,
+      walletAddress,
+      payoutMode: config.payoutMode,
+      amountRequestedUsd: res.potUsd,
+    });
+    pollClaim();
+    timer = setInterval(pollClaim, 1200);
+  } catch (err) {
+    toast(toastEl, err.message);
+    button.disabled = false;
+  }
+});
+
+$("code").addEventListener("input", (event) => {
+  event.target.value = event.target.value.toUpperCase();
+});
+
+$("wallet").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") $("claim-btn").click();
+});
+
+async function boot() {
+  try {
+    config = await api("/api/config");
+    const potUsd = money(Number(config.entryFeeUsd) * 2);
+    $("pot-preview").textContent = potUsd;
+    $("pot-preview-2").textContent = potUsd;
+
+    const badge = $("payout-badge");
+    badge.textContent = modeLabel(config.payoutMode);
+    badge.dataset.mode = config.payoutMode;
+    $("mode-note").textContent =
+      config.payoutMode === "simulated"
+        ? "Simulation mode: the claim is recorded and marked paid without moving USDC."
+        : "The payout is a real withdrawal from the merchant's Tokenpe balance, grossed up so the winner receives the full pot.";
+
+    if (roomId) {
+      const session = readSession(roomId);
+      if (session) {
+        try {
+          const view = await api(`/api/rooms/${encodeURIComponent(roomId)}`, {
+            headers: { "X-Player-Token": session.token },
+          });
+          if (view.result?.claimCode) {
+            $("code").value = view.result.claimCode;
+            $("wallet").focus();
+          }
+          if (view.result?.claimed) {
+            $("expiry").textContent = "This code has already been redeemed.";
+          } else if (view.result?.codeExpiresAt) {
+            $("expiry").textContent = `This code is valid until ${new Date(view.result.codeExpiresAt).toLocaleString()}.`;
+          }
+        } catch {
+          // A stale session only means we cannot prefill the code.
+        }
+      }
+    }
+  } catch (err) {
+    toast(toastEl, err.message);
+  }
+}
+
+boot();

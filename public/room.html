@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Room · Tokenpe Arena</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="/favicon.svg" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><span class="mark"></span> Tokenpe Arena</a>
+      <div class="topbar-right">
+        <span class="pill" id="network-pill" data-network="testnet">…</span>
+        <span class="pill" id="payout-badge">…</span>
+        <a class="link" href="/console">Merchant console</a>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="room-head">
+        <div>
+          <p class="eyebrow">Room <span class="mono" id="room-id">—</span></p>
+          <h1 id="phase-title">Loading the room…</h1>
+          <p class="lede" id="phase-sub"></p>
+        </div>
+        <div class="share" id="share-box" hidden>
+          <span class="label">Join code</span>
+          <strong class="mono" id="join-code">—</strong>
+          <button class="btn small" data-action="copy-join">Copy link</button>
+        </div>
+      </section>
+
+      <section class="card pot-strip">
+        <span>Pot</span>
+        <strong id="pot">$0.00</strong>
+        <span class="pot-sub" id="pot-sub">0 of 2 seats funded</span>
+      </section>
+
+      <section class="seats" id="seats"></section>
+
+      <section class="card play">
+        <div class="play-head">
+          <div>
+            <h2 id="play-title">Preparing the table</h2>
+            <p class="hint" id="play-sub">Deposits open the game.</p>
+          </div>
+          <span class="pill" id="round-pill">Round 1</span>
+        </div>
+        <div id="play-body"></div>
+      </section>
+
+      <section class="card join-inline" id="join-inline" hidden>
+        <h2>Take the open seat</h2>
+        <p class="hint">You opened a shared room. Add your name to join this game.</p>
+        <label class="field">
+          <span>Your name</span>
+          <input id="join-name-inline" maxlength="24" placeholder="Grace" autocomplete="nickname" />
+        </label>
+        <button class="btn primary" id="join-inline-btn">Join this room</button>
+      </section>
+
+      <div class="toast" id="toast" hidden></div>
+    </main>
+
+    <script type="module" src="/room.js"></script>
+  </body>
+</html>

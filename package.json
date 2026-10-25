@@ -1,0 +1,14 @@
+{
+  "name": "tokenpe-arena",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Two-player Rock-Paper-Scissors wager demo on Tokenpe's hosted checkout.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
