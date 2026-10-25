@@ -362,6 +362,52 @@ test("bad codes, bad addresses and duplicate seats are rejected", async () => {
   }
 });
 
+test("a payout shortfall fails with the real reason, not the logger", async () => {
+  const fake = await startFake({ availableUsd: "1.00" });
+  const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
+  const app = await boot({ fake, dir, mode: "portal" });
+
+  try {
+    const { roomId, tokenA, tokenB } = await setupGame(app.base);
+
+    await call(app.base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenA, move: "rock" },
+    });
+    await call(app.base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenB, move: "scissors" },
+    });
+
+    const winner = await call(app.base, `/api/rooms/${roomId}`, {
+      headers: { "X-Player-Token": tokenA },
+    });
+    const code = winner.body.result.claimCode;
+    const wallet = `0x${"90".repeat(20)}`;
+
+    const claim = await call(app.base, "/api/claims", {
+      method: "POST",
+      body: { code, walletAddress: wallet },
+    });
+    assert.equal(claim.status, 200);
+
+    const again = await call(app.base, "/api/claims", {
+      method: "POST",
+      body: { code, walletAddress: wallet },
+    });
+    assert.equal(again.status, 409);
+
+    const state = await call(app.base, `/api/claims/${claim.body.claimId}`);
+    assert.equal(state.body.claim.status, "failed");
+    assert.match(state.body.claim.error, /available balance is 1\.00/);
+    assert.doesNotMatch(state.body.claim.error, /log is not a function/);
+  } finally {
+    await app.close();
+    await fake.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("api payout mode grosses up and sends to the registered address", async () => {
   const fake = await startFake({ feeUsd: "0.20", gasCostUsd: "0.00" });
   const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
