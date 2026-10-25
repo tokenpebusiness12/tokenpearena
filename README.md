@@ -43,8 +43,8 @@ moves real funds. `api.staging.tokenpe.com` is on **mainnet** today, so `.env` h
 | `ENTRY_FEE_USD` | `1.00` | Fixed server-side; the client cannot change it. |
 | `DEMO_MODE` | `true` | Shows the "simulate payment" and "simulate release" buttons. |
 | `PAYOUT_MODE` | `auto` | `auto` / `portal` / `api` / `simulated`. `auto` = portal when credentials exist, else simulated. |
-| `PAYOUT_ASSET` | `base:usdc` | Source asset for the withdrawal. |
-| `PAYOUT_CHAIN_ID` | `84532` | Settlement chain. Use `8453` for Base mainnet, `84532` for Base Sepolia. |
+| `PAYOUT_ASSET` | `base:usdc` | Source custody wallet. Mainnet payments settle as `solana:usdc`; use that when the merchant holds Solana USDC. |
+| `PAYOUT_CHAIN_ID` | `84532` | Destination chain. Use `8453` for Base mainnet, `84532` for Base Sepolia. |
 | `PAYOUT_DEST_ASSET` | `USDC` | |
 | `PAYOUT_ADDRESS` | — | Only for `PAYOUT_MODE=api`. Must be the merchant's saved payout address. |
 | `TOKENPE_PORTAL_EMAIL` / `TOKENPE_PORTAL_PASSWORD` | — | Needed to pay an arbitrary winner wallet. |
@@ -65,6 +65,7 @@ vercel env add TOKENPE_PORTAL_EMAIL production
 vercel env add TOKENPE_PORTAL_PASSWORD production
 vercel env add CONSOLE_PASSWORD production
 vercel env add PAYOUT_MODE production        # portal
+vercel env add PAYOUT_ASSET production       # solana:usdc on mainnet
 vercel env add PAYOUT_CHAIN_ID production    # 8453 (Base mainnet)
 vercel --prod
 ```
@@ -158,10 +159,15 @@ simulated and API-key modes).
 ## Known limits
 
 - **This deployment is mainnet.** `api.staging.tokenpe.com` reports Base/Ethereum/Arbitrum/Solana
-  mainnet, the key is `tk_live_`, and the merchant wallet is `0x1EbF3e5887Ac1d627498860a6AE86B99689AFA3D`.
-  Use **Simulate payment** and **Simulate release** to rehearse; a real deposit is real money.
-- **A real payout needs a funded merchant wallet.** The balance is `0.00` today, and a same-chain
-  Base USDC transfer also needs a little Base ETH for gas. Top up both before a real claim.
+  mainnet, the key is `tk_live_`, and the merchant wallet is
+  `0x1EbF3e5887Ac1d627498860a6AE86B99689AFA3D`. Use **Simulate payment** and **Simulate release**
+  to rehearse; a real deposit is real money.
+- **Mainnet deposits settle as Solana USDC.** The merchant's balance sits in
+  `468PSbAWy7s2ma8bdA3fquh5yxvV8TReEGpM5qaVd3CU` on Solana, so the payout source is
+  `solana:usdc`, not `base:usdc`. Paying an EVM winner is a cross-chain Dynamic flow
+  (`destChainId=8453`); the quote reports `feeUsd: 0.00` and `gasCostUsd: 0.00`.
+- **The payout spends the whole balance.** The wallet holds `2.00` USDC, exactly one pot. A second
+  real claim fails until more USDC arrives.
 - **A real deposit needs a funded buyer** on a supported mainnet rail.
 - **Dynamic's webhook target is still the old Vercel app**, so confirmation is poll-driven; the
   arena's 3s poll is the status channel. No webhook receiver is needed for this demo.
@@ -175,13 +181,13 @@ simulated and API-key modes).
 
 ### Before a real demo
 
-1. Fund the merchant wallet with Base USDC and a little Base ETH for gas.
+1. Confirm the merchant's Solana USDC balance with `GET /api/v1/balance` — `2.00` is one pot.
 2. Confirm the merchant has tax `0` and platform fee `0`, and that the portal password works.
 3. Put `TOKENPE_PORTAL_EMAIL` / `TOKENPE_PORTAL_PASSWORD` in `.env` so `auto` resolves to
    `portal`, or set `PAYOUT_MODE=portal` explicitly.
-4. `curl localhost:4400/healthz` and `/api/config` — confirm `keyConfigured`, `payoutMode=portal`
-   and `network=mainnet`.
-5. Run one full game with simulated payments to rehearse, then one with a real payment.
+4. `curl localhost:4400/healthz` and `/api/config` — confirm `keyConfigured`, `payoutMode=portal`,
+   `payout.asset=solana:usdc` and `payout.chainId=8453`.
+5. Rehearse with simulated payments, then run one claim with a real payout.
 
 ### Hand-off to the full merchant dashboard
 
