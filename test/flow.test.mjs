@@ -34,6 +34,7 @@ async function boot({ fake, dir, mode = "simulated", demoMode = true, payoutAddr
     payoutPollMs: 5,
     payoutPollAttempts: 5,
     syncIntervalMs: 0,
+    claimSyncIntervalMs: 0,
   };
   const store = createStore(config.stateFile, { log: { warn() {}, error() {} } });
   const client = createTokenpe({ apiUrl: fake.url, apiKey: config.apiKey });
@@ -401,6 +402,52 @@ test("a payout shortfall fails with the real reason, not the logger", async () =
     assert.equal(state.body.claim.status, "failed");
     assert.match(state.body.claim.error, /available balance is 1\.00/);
     assert.doesNotMatch(state.body.claim.error, /log is not a function/);
+  } finally {
+    await app.close();
+    await fake.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a delayed Dynamic flow settles through the claim poll", async () => {
+  const fake = await startFake({ settleOnCreate: false });
+  const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
+  const app = await boot({ fake, dir, mode: "portal" });
+
+  try {
+    const { roomId, tokenA, tokenB } = await setupGame(app.base);
+
+    await call(app.base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenA, move: "paper" },
+    });
+    await call(app.base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenB, move: "rock" },
+    });
+
+    const winner = await call(app.base, `/api/rooms/${roomId}`, {
+      headers: { "X-Player-Token": tokenA },
+    });
+
+    const created = await call(app.base, "/api/claims", {
+      method: "POST",
+      body: { code: winner.body.result.claimCode, walletAddress: `0x${"77".repeat(20)}` },
+    });
+    assert.equal(created.status, 200);
+
+    const processing = await call(app.base, `/api/claims/${created.body.claimId}`);
+    assert.equal(processing.body.claim.status, "processing");
+    assert.equal(processing.body.claim.mode, "flow");
+    assert.match(processing.body.claim.flowId, /^flow_/);
+    assert.ok(processing.body.claim.withdrawalId);
+
+    fake.settle(processing.body.claim.withdrawalId);
+
+    const settled = await call(app.base, `/api/claims/${created.body.claimId}`);
+    assert.equal(settled.body.claim.status, "paid");
+    assert.ok(settled.body.claim.txHash);
+    assert.equal(settled.body.claim.mode, "flow");
   } finally {
     await app.close();
     await fake.close();

@@ -114,9 +114,12 @@ and simulated releases; nothing pretends to be an on-chain transfer.
   the hosted checkout at `APP_BASE_URL` (`https://tokenpe-checkout.vercel.app` on staging).
 - **Status** = polled through `GET /api/payments/{id}` (the buyer-facing read, which self-syncs
   from Dynamic every 3s). The merchant read alone does not sync.
-- **Payout** = `POST /api/portal/withdrawals` with the merchant portal session and password.
-  The portal sets `ConnectedWallet`, which is the only way the API will send to an address that
-  is not the merchant's saved payout address.
+- **Payout** = `POST /api/portal/withdrawals` with the merchant portal session and password —
+  the same endpoint the merchant dashboard uses. The portal sets `ConnectedWallet`, which is the
+  only way the API will send to an address that is not the merchant's saved payout address.
+  The source/destination pair chooses the mode: `solana:usdc → 8453` is a Dynamic **flow**;
+  same-chain custody → direct. The claim page shows the flow id and keeps polling until the
+  withdrawal settles, even if it outlives the first request.
 - **Fees** are the merchant's: the request is grossed up to `pot + feeUsd + gasCostUsd`, and the
   quote is re-checked so `netUsd === pot`. The winner receives the full pot.
 - **Balance** is checked against the quote's `available` before creating the withdrawal.

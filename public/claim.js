@@ -19,7 +19,11 @@ const COPY = {
 };
 
 function renderClaim(claim) {
-  const [title, text] = COPY[claim.status] || ["Working", "Updating the claim."];
+  const [title, defaultText] = COPY[claim.status] || ["Working", "Updating the claim."];
+  const text =
+    claim.status === "processing" && claim.mode === "flow"
+      ? "The Dynamic flow is moving the pot to the wallet you entered."
+      : defaultText;
   const terminal = claim.status === "paid" || claim.status === "failed";
   const waiting = !terminal && claim.status !== "pending_approval";
   const explorer = config?.payout?.explorer || "https://sepolia.basescan.org";
@@ -42,6 +46,17 @@ function renderClaim(claim) {
         }
         ${claim.error ? `<p class="error">${esc(claim.error)}</p>` : ""}
         ${claim.notes ? `<p>${esc(claim.notes)}</p>` : ""}
+        ${
+          claim.mode
+            ? `<p>${
+                claim.mode === "flow"
+                  ? "Dynamic flow"
+                  : claim.mode === "direct"
+                    ? "Direct transfer"
+                    : esc(claim.mode)
+              }${claim.flowId ? ` · <span class="mono">${esc(claim.flowId)}</span>` : ""}</p>`
+            : ""
+        }
         <p>Requested ${money(claim.amountRequestedUsd || claim.potUsd)} · ${esc(modeLabel(claim.payoutMode))}${
           claim.withdrawalId ? ` · withdrawal <span class="mono">${esc(claim.withdrawalId)}</span>` : ""
         }</p>

@@ -23,6 +23,7 @@ export async function startFake({
   portalEmail = "owner@arena.test",
   portalPassword = "portal-pass",
   apiKey = "tk_test_fake",
+  settleOnCreate = true,
 } = {}) {
   let seq = 0;
   const payments = new Map();
@@ -40,7 +41,7 @@ export async function startFake({
       destChainId: body.destChainId || "84532",
       destAsset: body.destAsset || "base:usdc",
       destAddress: body.destAddress,
-      mode: "direct",
+      mode: "flow",
       amount: amount.toFixed(2),
       amountUsd: amount.toFixed(2),
       feeUsd: fee.toFixed(2),
@@ -62,15 +63,16 @@ export async function startFake({
       destChainId: quote.destChainId,
       destAsset: quote.destAsset,
       destAddress: body.destAddress,
-      mode: "direct",
+      mode: "flow",
       amount: quote.amount,
       amountUsd: quote.amountUsd,
       feeUsd: quote.feeUsd,
       gasCostUsd: quote.gasCostUsd,
       netUsd: quote.netUsd,
       netAmount: quote.netAmount,
-      status: "settled",
-      txHash: `0x${"ab".repeat(32)}`,
+      status: settleOnCreate ? "settled" : "processing",
+      txHash: settleOnCreate ? `0x${"ab".repeat(32)}` : null,
+      withdrawFlowId: `flow_${seq}`,
       lastError: null,
       requestedVia: via,
       createdAt: new Date().toISOString(),
@@ -197,6 +199,14 @@ export async function startFake({
       payment.status = "paid";
       payment.txHash = `0x${"cd".repeat(32)}`;
       return payment;
+    },
+    settle(id) {
+      const withdrawal = withdrawals.get(id);
+      if (!withdrawal) throw new Error(`unknown withdrawal ${id}`);
+      withdrawal.status = "settled";
+      withdrawal.txHash = `0x${"ab".repeat(32)}`;
+      withdrawal.updatedAt = new Date().toISOString();
+      return withdrawal;
     },
     close: () => new Promise((resolve) => server.close(resolve)),
   };

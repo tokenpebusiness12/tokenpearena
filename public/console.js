@@ -44,6 +44,13 @@ function renderClaims(data) {
                 }
                 ${claim.error ? `<div class="error">${esc(claim.error)}</div>` : ""}
                 ${claim.notes ? `<div class="hint">${esc(claim.notes)}</div>` : ""}
+                ${
+                  claim.mode
+                    ? `<div class="hint">${esc(claim.mode === "flow" ? "dynamic flow" : claim.mode)}${
+                        claim.flowId ? ` · ${esc(claim.flowId)}` : ""
+                      }</div>`
+                    : ""
+                }
               </td>
               <td>${claimActions(claim, data.config.demoMode)}</td>
             </tr>`,
