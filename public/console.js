@@ -5,6 +5,7 @@ let loading = false;
 
 function claimActions(claim, demoMode) {
   if (claim.status === "paid") return "";
+  if (claim.status === "processing" || claim.status === "pending") return "";
   const release = `<button class="btn small" data-claim="${esc(claim.id)}" data-action="release">Retry release</button>`;
   const simulate =
     demoMode && claim.status !== "paid"

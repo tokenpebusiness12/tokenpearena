@@ -568,6 +568,62 @@ test("the claim rejects a wrong-family address or an unknown token", async () =>
   }
 });
 
+test("a failed source transaction retries with a new idempotency key", async () => {
+  const fake = await startFake();
+  const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
+  const app = await boot({ fake, dir, mode: "portal" });
+
+  try {
+    const { roomId, tokenA, tokenB } = await setupGame(app.base);
+
+    await call(app.base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenA, move: "paper" },
+    });
+    await call(app.base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenB, move: "rock" },
+    });
+
+    const winner = await call(app.base, `/api/rooms/${roomId}`, {
+      headers: { "X-Player-Token": tokenA },
+    });
+    const claim = await call(app.base, "/api/claims", {
+      method: "POST",
+      body: {
+        code: winner.body.result.claimCode,
+        walletAddress: `0x${"12".repeat(20)}`,
+        destChainId: "8453",
+        destAsset: "base:usdc",
+      },
+    });
+    assert.equal(claim.status, 200);
+
+    const record = app.store.state.claims[claim.body.claimId];
+    record.status = "failed";
+    record.error = `Withdraw flow failed (settlement failed). Source transaction 2Q72 failed; no funds moved.`;
+    record.retrySafe = true;
+    record.withdrawalId = "wd_old";
+    record.txHash = null;
+    record.paidAt = null;
+    record.attempts = [{ at: new Date().toISOString(), mode: "portal", status: "failed" }];
+    app.store.flush();
+
+    const auth = `Basic ${Buffer.from("arena:secret").toString("base64")}`;
+    const retried = await call(app.base, `/api/console/claims/${claim.body.claimId}/release`, {
+      method: "POST",
+      headers: { Authorization: auth },
+    });
+    assert.equal(retried.status, 200);
+    assert.equal(retried.body.claim.status, "paid");
+    assert.equal(fake.calls.portalCreate.at(-1).idempotencyKey, `${claim.body.claimId}-r1`);
+  } finally {
+    await app.close();
+    await fake.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("a delayed Dynamic flow settles through the claim poll", async () => {
   const fake = await startFake({ settleOnCreate: false });
   const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
