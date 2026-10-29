@@ -1,4 +1,4 @@
-import { api, esc, money, modeLabel, readSession, toast } from "/ui.js";
+import { api, esc, money, modeLabel, paintHeader, readSession, toast } from "/ui.js";
 
 const $ = (id) => document.getElementById(id);
 const toastEl = $("toast");
@@ -21,6 +21,8 @@ function validAddress(family, value) {
   if (family === "EVM") return /^0x[a-fA-F0-9]{40}$/.test(value);
   if (family === "SOL") return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
   if (family === "BTC") return /^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,90}$/.test(value);
+  if (family === "SUI") return /^0x[a-fA-F0-9]{64}$/.test(value);
+  if (family === "TRON") return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(value);
   return value.length >= 16;
 }
 
@@ -28,6 +30,8 @@ function addressError(family) {
   if (family === "SOL") return "Enter a Solana wallet address.";
   if (family === "EVM") return "Enter an EVM wallet address: 0x followed by 40 hex characters.";
   if (family === "BTC") return "Enter a Bitcoin wallet address.";
+  if (family === "SUI") return "Enter a Sui wallet address.";
+  if (family === "TRON") return "Enter a Tron wallet address.";
   return `Enter a ${family} wallet address.`;
 }
 
@@ -182,6 +186,7 @@ $("wallet").addEventListener("keydown", (event) => {
 async function boot() {
   try {
     config = await api("/api/config");
+    paintHeader(config);
     const potUsd = money(Number(config.entryFeeUsd) * 2);
     $("pot-preview").textContent = potUsd;
     $("pot-preview-2").textContent = potUsd;
@@ -191,8 +196,8 @@ async function boot() {
     badge.dataset.mode = config.payoutMode;
     $("mode-note").textContent =
       config.payoutMode === "simulated"
-        ? "Simulation mode: the claim is recorded and marked paid without moving USDC."
-        : "The payout is a real withdrawal from the merchant's Tokenpe balance, grossed up so the winner receives the full pot.";
+        ? "Practice mode. This claim is marked paid and no USDC moves."
+        : "The pot is sent from the merchant wallet to the address you enter.";
 
     try {
       const catalog = await api("/api/payout-options");

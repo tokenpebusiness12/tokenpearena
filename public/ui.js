@@ -59,10 +59,19 @@ export function saveSession(roomId, session) {
 }
 
 export function modeLabel(mode) {
-  if (mode === "simulated") return "simulated payout";
-  if (mode === "portal") return "real payout · portal";
-  if (mode === "api") return "real payout · api key";
+  if (mode === "simulated") return "Practice payout";
+  if (mode === "portal" || mode === "api") return "Live payout";
   return mode;
+}
+
+export function paintHeader(config) {
+  const net = document.getElementById("network-pill");
+  if (net) {
+    const label = config?.networkLabel || "";
+    net.textContent = label;
+    net.dataset.network = config?.network || "";
+    net.hidden = !label;
+  }
 }
 
 export async function copyText(text) {

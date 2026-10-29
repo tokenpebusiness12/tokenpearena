@@ -1,4 +1,4 @@
-import { api, esc, money, modeLabel } from "/ui.js";
+import { api, esc, money, modeLabel, paintHeader } from "/ui.js";
 
 const $ = (id) => document.getElementById(id);
 let loading = false;
@@ -127,6 +127,7 @@ function renderDeposits(data) {
 function render(data) {
   const config = data.config;
 
+  paintHeader(config);
   const badge = $("mode-badge");
   badge.textContent = modeLabel(config.payoutMode);
   badge.dataset.mode = config.payoutMode;

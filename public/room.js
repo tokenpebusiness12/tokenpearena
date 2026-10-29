@@ -1,4 +1,4 @@
-import { api, copyText, esc, money, modeLabel, readSession, saveSession, toast } from "/ui.js";
+import { api, copyText, esc, money, modeLabel, paintHeader, readSession, saveSession, toast } from "/ui.js";
 
 const $ = (id) => document.getElementById(id);
 const toastEl = $("toast");
@@ -356,6 +356,7 @@ async function boot() {
   }
   try {
     config = await api("/api/config");
+    paintHeader(config);
     if (params.get("canceled")) {
       toast(toastEl, "Checkout canceled. Your deposit is still open — try again when ready.", "ok");
     }

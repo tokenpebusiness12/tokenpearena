@@ -1,4 +1,4 @@
-import { api, modeLabel, toast } from "/ui.js";
+import { api, modeLabel, paintHeader, toast } from "/ui.js";
 
 const $ = (id) => document.getElementById(id);
 const toastEl = $("toast");
@@ -15,6 +15,9 @@ async function boot() {
   try {
     const config = await api("/api/config");
     $("entry-fee").textContent = config.entryFeeUsd;
+    const blurb = document.getElementById("entry-blurb");
+    if (blurb) blurb.textContent = config.entryFeeUsd;
+    paintHeader(config);
 
     const badge = $("payout-badge");
     badge.textContent = modeLabel(config.payoutMode);
@@ -22,8 +25,8 @@ async function boot() {
 
     $("mode-note").textContent =
       config.payoutMode === "simulated"
-        ? "This environment releases payouts in simulation mode. The code flow is real; no USDC leaves the merchant wallet."
-        : "The claim is a real withdrawal from the merchant's Tokenpe balance to the wallet the winner enters.";
+        ? "Practice mode. A claim is marked paid and no USDC moves."
+        : "A real claim sends the pot from the merchant wallet to the winner.";
 
     if (!config.keyConfigured) {
       toast(toastEl, "TOKENPE_API_KEY is not set, so deposits will fail. Add a tk_test_ key to .env.");
