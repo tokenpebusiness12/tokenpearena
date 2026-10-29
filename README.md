@@ -40,7 +40,7 @@ moves real funds. `api.staging.tokenpe.com` is on **mainnet** today, so `.env` h
 | `TOKENPE_API_URL` | `https://api.staging.tokenpe.com` | Point at `http://localhost:8080` for the local API. |
 | `ARENA_PORT` | `4400` | Also honours `PORT`, which Vercel sets. |
 | `ARENA_BASE_URL` | request origin | Used to build `successUrl` / `cancelUrl`. Set it behind a proxy. |
-| `ENTRY_FEE_USD` | `1.00` | Fixed server-side; the client cannot change it. |
+| `ENTRY_FEE_USD` | `2.00` | Fixed server-side; the client cannot change it. |
 | `DEMO_MODE` | `true` | Shows the "simulate payment" and "simulate release" buttons. |
 | `PAYOUT_MODE` | `auto` | `auto` / `portal` / `api` / `simulated`. `auto` = portal when credentials exist, else simulated. |
 | `PAYOUT_ASSET` | `base:usdc` | Source custody wallet. Mainnet payments settle as `solana:usdc`; use that when the merchant holds Solana USDC. |
@@ -87,7 +87,7 @@ money, because a claim id is the withdrawal idempotency key.
 1. **Create a room** at `/`. Seat A gets a six-character join code and a share link.
 2. **Second browser** (incognito) opens `/?join=CODE`, joins as seat B, and both seats show
    `funded 0 of 2`.
-3. Both press **Deposit $1.00**. The browser redirects to the Tokenpe hosted checkout. Returning
+3. Both press **Deposit $2.00**. The browser redirects to the Tokenpe hosted checkout. Returning
    to the room polls the API until both payments are `paid`.
 4. **Pick rock, paper or scissors.** Picks stay hidden until both players have chosen. A draw
    replays the round with no extra deposit.
@@ -175,8 +175,8 @@ simulated and API-key modes).
   `468PSbAWy7s2ma8bdA3fquh5yxvV8TReEGpM5qaVd3CU` on Solana, so the payout source is
   `solana:usdc`, not `base:usdc`. Paying an EVM winner is a cross-chain Dynamic flow
   (`destChainId=8453`); the quote reports `feeUsd: 0.00` and `gasCostUsd: 0.00`.
-- **The payout spends the whole balance.** The wallet holds `2.00` USDC, exactly one pot. A second
-  real claim fails until more USDC arrives.
+- **The payout spends the merchant balance.** Each seat deposits `$2.00`, so the pot is `$4.00`.
+  A real claim fails until that balance is actually there.
 - **Only the tokens in the payout catalog can be paid.** The deployed catalog's `destinations`
   (native-coin flows) is empty, so ETH/SOL/BTC payouts are not offered. Adding a chain or token
   requires Tokenpe's payout catalog to expose it first; the arena never offers a quote the API
