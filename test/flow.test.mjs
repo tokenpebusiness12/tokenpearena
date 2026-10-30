@@ -484,6 +484,64 @@ test("the claim rejects a wrong-family address or an unknown token", async () =>
   }
 });
 
+test("no winner is drawn before both entry fees are paid", async () => {
+  const fake = await startFake();
+  const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
+  const app = await boot({ fake, dir });
+
+  try {
+    const created = await call(app.base, "/api/rooms", { method: "POST", body: { name: "Ada" } });
+    const joined = await call(app.base, "/api/join", {
+      method: "POST",
+      body: { joinCode: created.body.joinCode, name: "Grace" },
+    });
+    const roomId = created.body.roomId;
+    const tokenA = created.body.playerToken;
+    const tokenB = joined.body.playerToken;
+
+    let room = await call(app.base, `/api/rooms/${roomId}`, {
+      headers: { "X-Player-Token": tokenA },
+    });
+    assert.equal(room.body.room.phase, "awaiting_deposits");
+    assert.equal(room.body.room.winnerSeat, null);
+    assert.equal(room.body.result, null);
+    assert.equal(room.body.pot.funded, 0);
+
+    await call(app.base, "/api/demo/pay", {
+      method: "POST",
+      body: { roomId, playerToken: tokenA },
+    });
+    room = await call(app.base, `/api/rooms/${roomId}`, {
+      headers: { "X-Player-Token": tokenA },
+    });
+    assert.equal(room.body.room.phase, "awaiting_deposits");
+    assert.equal(room.body.room.winnerSeat, null);
+    assert.equal(room.body.result, null);
+    assert.equal(room.body.pot.funded, 1);
+
+    await call(app.base, "/api/demo/pay", {
+      method: "POST",
+      body: { roomId, playerToken: tokenB },
+    });
+
+    const a = await call(app.base, `/api/rooms/${roomId}`, {
+      headers: { "X-Player-Token": tokenA },
+    });
+    const b = await call(app.base, `/api/rooms/${roomId}`, {
+      headers: { "X-Player-Token": tokenB },
+    });
+    assert.equal(a.body.room.phase, "resolved");
+    assert.ok(["a", "b"].includes(a.body.room.winnerSeat));
+    assert.equal(a.body.room.winnerSeat, b.body.room.winnerSeat);
+    const codes = [a.body.result?.claimCode, b.body.result?.claimCode].filter(Boolean);
+    assert.equal(codes.length, 1);
+  } finally {
+    await app.close();
+    await fake.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("a failed source transaction retries with a new idempotency key", async () => {
   const fake = await startFake();
   const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));

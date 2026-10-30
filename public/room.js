@@ -29,21 +29,15 @@ function statusText(status, paid, simulated) {
   return "Not funded";
 }
 
-function drawnName() {
-  const seat = view?.room?.winnerSeat;
-  if (!seat) return null;
-  return playerName(seat);
-}
-
 function phaseTitle(room) {
   if (room.phase === "waiting") return "Waiting for an opponent";
-  if (room.phase === "awaiting_deposits") return drawnName() ? `${drawnName()} is the winner` : "Fund the pot";
+  if (room.phase === "awaiting_deposits") return "Fund the pot";
   if (room.phase === "resolved") return "Game over";
   return "This room has closed";
 }
 
 function phaseSub(room) {
-  if (room.phase === "waiting") return "Share the join code. A winner is drawn as soon as both seats are filled.";
+  if (room.phase === "waiting") return "Share the join code. A winner is drawn as soon as both entries are paid.";
   if (room.phase === "awaiting_deposits") {
     return "Both entries still need to land. The claim code appears when they do.";
   }
@@ -103,15 +97,12 @@ function renderPlay(room, picks, result, you, players, demoMode) {
   const body = $("play-body");
 
   if (room.phase === "waiting" || room.phase === "awaiting_deposits" || room.phase === "expired") {
-    const name = drawnName();
     title.textContent =
       room.phase === "expired"
         ? "This room expired"
         : room.seats === 1
           ? "The arena is open"
-          : name
-            ? `${name} was drawn`
-            : "Fund the pot";
+          : "Fund the pot";
     sub.textContent =
       room.phase === "expired"
         ? "This room expired."

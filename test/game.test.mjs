@@ -104,6 +104,15 @@ test("picks are refused before funding and after a duplicate", () => {
   assert.equal(applyPicks(room, "a", "paper").status, 409);
 });
 
+test("a drawn winner stays hidden until the game resolves", () => {
+  const room = makeRoom({ phase: "awaiting_deposits", winnerSeat: "a" });
+  const payments = { p1: { status: "paid" }, p2: { status: "pending" } };
+
+  const view = roomView({ room, payments, seat: "a" });
+  assert.equal(view.room.winnerSeat, null);
+  assert.equal(view.result, null);
+});
+
 test("the winning code is only visible to the winner", () => {
   const room = makeRoom({
     phase: "resolved",
