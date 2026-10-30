@@ -110,6 +110,22 @@ async function setupGame(base, { deposit = "demo" } = {}) {
   return { roomId, tokenA, tokenB, joinCode: created.body.joinCode };
 }
 
+async function winningCode(base, roomId, tokenA, tokenB) {
+  for (const token of [tokenA, tokenB]) {
+    const view = await call(base, `/api/rooms/${roomId}`, {
+      headers: { "X-Player-Token": token },
+    });
+    assert.equal(view.status, 200);
+    assert.equal(view.body.room.phase, "resolved");
+    if (view.body.result?.youWon) {
+      assert.match(view.body.result.claimCode, /^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+      return view.body.result.claimCode;
+    }
+    assert.equal(view.body.result.claimCode, null);
+  }
+  throw new Error("room did not draw a winner");
+}
+
 test("two real deposits, a win, a code and a portal payout", async () => {
   const fake = await startFake({ feeUsd: "0.10", gasCostUsd: "0.01" });
   const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
@@ -150,31 +166,12 @@ test("two real deposits, a win, a code and a portal payout", async () => {
     fake.markPaid(depA.body.paymentId);
     fake.markPaid(depB.body.paymentId);
 
-    const playing = await call(app.base, `/api/rooms/${roomId}?token=${encodeURIComponent(tokenA)}`);
-    assert.equal(playing.body.room.phase, "playing");
-    assert.equal(playing.body.pot.potUsd, "2.00");
-    assert.equal(playing.body.pot.funded, 2);
+    const funded = await call(app.base, `/api/rooms/${roomId}?token=${encodeURIComponent(tokenA)}`);
+    assert.equal(funded.body.room.phase, "resolved");
+    assert.equal(funded.body.pot.potUsd, "2.00");
+    assert.equal(funded.body.pot.funded, 2);
 
-    const pickA = await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenA, move: "rock" },
-    });
-    assert.equal(pickA.status, 200);
-    assert.equal(pickA.body.picks.reveal, null);
-    assert.equal(pickA.body.picks.yourPick, "rock");
-
-    const pickB = await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenB, move: "scissors" },
-    });
-    assert.equal(pickB.body.room.phase, "resolved");
-    assert.equal(pickB.body.result.youWon, false);
-    assert.equal(pickB.body.result.claimCode, null);
-
-    const win = await call(app.base, `/api/rooms/${roomId}?token=${encodeURIComponent(tokenA)}`);
-    assert.equal(win.body.result.youWon, true);
-    const code = win.body.result.claimCode;
-    assert.match(code, /^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+    const code = await winningCode(app.base, roomId, tokenA, tokenB);
 
     const wallet = `0x${"12".repeat(20)}`;
     const claim = await call(app.base, "/api/claims", {
@@ -217,25 +214,11 @@ test("simulated mode completes the same flow without touching Tokenpe's money", 
 
   try {
     const { roomId, tokenA, tokenB } = await setupGame(app.base);
-
-    const pickA = await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenA, move: "paper" },
-    });
-    assert.equal(pickA.status, 200);
-    const pickB = await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenB, move: "rock" },
-    });
-    assert.equal(pickB.body.result.youWon, false);
-    assert.equal(pickB.body.result.claimCode, null);
-
-    const winner = await call(app.base, `/api/rooms/${roomId}?token=${encodeURIComponent(tokenA)}`);
-    assert.equal(winner.body.result.youWon, true);
+    const code = await winningCode(app.base, roomId, tokenA, tokenB);
 
     const claim = await call(app.base, "/api/claims", {
       method: "POST",
-      body: { code: winner.body.result.claimCode, walletAddress: `0x${"34".repeat(20)}` },
+      body: { code, walletAddress: `0x${"34".repeat(20)}` },
     });
     assert.equal(claim.status, 200);
 
@@ -252,40 +235,15 @@ test("simulated mode completes the same flow without touching Tokenpe's money", 
   }
 });
 
-test("a draw replays the round and the next throw decides the pot", async () => {
+test("both paid seats draw exactly one winner", async () => {
   const fake = await startFake();
   const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
   const app = await boot({ fake, dir });
 
   try {
     const { roomId, tokenA, tokenB } = await setupGame(app.base);
-
-    const drawA = await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenA, move: "rock" },
-    });
-    const drawB = await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenB, move: "rock" },
-    });
-    assert.equal(drawB.body.draw, true);
-    assert.equal(drawB.body.room.phase, "playing");
-    assert.equal(drawB.body.room.round, 2);
-    assert.equal(drawA.body.picks.reveal, null);
-
-    const nextA = await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenA, move: "rock" },
-    });
-    assert.equal(nextA.status, 200);
-    const nextB = await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenB, move: "paper" },
-    });
-    assert.equal(nextB.body.room.phase, "resolved");
-    assert.equal(nextB.body.result.youWon, true);
-    assert.equal(nextB.body.picks.reveal.outcome, "b");
-    assert.equal(nextB.body.picks.reveal.round, 2);
+    const code = await winningCode(app.base, roomId, tokenA, tokenB);
+    assert.match(code, /^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
   } finally {
     await app.close();
     await fake.close();
@@ -371,19 +329,8 @@ test("a payout shortfall fails with the real reason, not the logger", async () =
   try {
     const { roomId, tokenA, tokenB } = await setupGame(app.base);
 
-    await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenA, move: "rock" },
-    });
-    await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenB, move: "scissors" },
-    });
 
-    const winner = await call(app.base, `/api/rooms/${roomId}`, {
-      headers: { "X-Player-Token": tokenA },
-    });
-    const code = winner.body.result.claimCode;
+    const code = await winningCode(app.base, roomId, tokenA, tokenB);
     const wallet = `0x${"90".repeat(20)}`;
 
     const claim = await call(app.base, "/api/claims", {
@@ -417,18 +364,8 @@ test("the winner can pick any payout token the API supports", async () => {
   try {
     const { roomId, tokenA, tokenB } = await setupGame(app.base);
 
-    await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenA, move: "paper" },
-    });
-    await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenB, move: "rock" },
-    });
 
-    const winner = await call(app.base, `/api/rooms/${roomId}`, {
-      headers: { "X-Player-Token": tokenA },
-    });
+    const code = await winningCode(app.base, roomId, tokenA, tokenB);
 
     const options = await call(app.base, "/api/payout-options");
     assert.equal(options.status, 200);
@@ -438,7 +375,7 @@ test("the winner can pick any payout token the API supports", async () => {
     const claim = await call(app.base, "/api/claims", {
       method: "POST",
       body: {
-        code: winner.body.result.claimCode,
+        code: code,
         walletAddress: `0x${"ab".repeat(20)}`,
         destChainId: "1",
         destAsset: "ethereum:usdc",
@@ -469,24 +406,14 @@ test("a Solana address is accepted for a Solana token", async () => {
   try {
     const { roomId, tokenA, tokenB } = await setupGame(app.base);
 
-    await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenA, move: "scissors" },
-    });
-    await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenB, move: "paper" },
-    });
 
-    const winner = await call(app.base, `/api/rooms/${roomId}`, {
-      headers: { "X-Player-Token": tokenA },
-    });
+    const code = await winningCode(app.base, roomId, tokenA, tokenB);
 
     const solana = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
     const claim = await call(app.base, "/api/claims", {
       method: "POST",
       body: {
-        code: winner.body.result.claimCode,
+        code: code,
         walletAddress: solana,
         destChainId: "101",
         destAsset: "solana:usdc",
@@ -517,19 +444,8 @@ test("the claim rejects a wrong-family address or an unknown token", async () =>
   try {
     const { roomId, tokenA, tokenB } = await setupGame(app.base);
 
-    await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenA, move: "paper" },
-    });
-    await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenB, move: "rock" },
-    });
 
-    const winner = await call(app.base, `/api/rooms/${roomId}`, {
-      headers: { "X-Player-Token": tokenA },
-    });
-    const code = winner.body.result.claimCode;
+    const code = await winningCode(app.base, roomId, tokenA, tokenB);
     const evm = `0x${"ab".repeat(20)}`;
     const solana = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
 
@@ -576,22 +492,12 @@ test("a failed source transaction retries with a new idempotency key", async () 
   try {
     const { roomId, tokenA, tokenB } = await setupGame(app.base);
 
-    await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenA, move: "paper" },
-    });
-    await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenB, move: "rock" },
-    });
 
-    const winner = await call(app.base, `/api/rooms/${roomId}`, {
-      headers: { "X-Player-Token": tokenA },
-    });
+    const code = await winningCode(app.base, roomId, tokenA, tokenB);
     const claim = await call(app.base, "/api/claims", {
       method: "POST",
       body: {
-        code: winner.body.result.claimCode,
+        code: code,
         walletAddress: `0x${"12".repeat(20)}`,
         destChainId: "8453",
         destAsset: "base:usdc",
@@ -632,22 +538,12 @@ test("a delayed Dynamic flow settles through the claim poll", async () => {
   try {
     const { roomId, tokenA, tokenB } = await setupGame(app.base);
 
-    await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenA, move: "paper" },
-    });
-    await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenB, move: "rock" },
-    });
 
-    const winner = await call(app.base, `/api/rooms/${roomId}`, {
-      headers: { "X-Player-Token": tokenA },
-    });
+    const code = await winningCode(app.base, roomId, tokenA, tokenB);
 
     const created = await call(app.base, "/api/claims", {
       method: "POST",
-      body: { code: winner.body.result.claimCode, walletAddress: `0x${"77".repeat(20)}` },
+      body: { code: code, walletAddress: `0x${"77".repeat(20)}` },
     });
     assert.equal(created.status, 200);
 
@@ -678,20 +574,12 @@ test("api payout mode grosses up and sends to the registered address", async () 
   try {
     const { roomId, tokenA, tokenB } = await setupGame(app.base);
 
-    await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenA, move: "scissors" },
-    });
-    const resolved = await call(app.base, `/api/rooms/${roomId}/pick`, {
-      method: "POST",
-      body: { playerToken: tokenB, move: "rock" },
-    });
-    assert.equal(resolved.body.result.youWon, true);
+    const code = await winningCode(app.base, roomId, tokenA, tokenB);
 
     const wallet = `0x${"78".repeat(20)}`;
     const claim = await call(app.base, "/api/claims", {
       method: "POST",
-      body: { code: resolved.body.result.claimCode, walletAddress: wallet },
+      body: { code, walletAddress: wallet },
     });
     const settled = await waitForClaim(app.base, claim.body.claimId);
 

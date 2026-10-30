@@ -5,9 +5,6 @@ const toastEl = $("toast");
 const params = new URLSearchParams(location.search);
 const roomId = params.get("id") || params.get("room");
 
-const THROWS = { rock: "Rock", paper: "Paper", scissors: "Scissors" };
-const BEATS = { rock: "crushes scissors", paper: "covers rock", scissors: "cut paper" };
-
 let session = roomId ? readSession(roomId) : null;
 let view = null;
 let config = null;
@@ -32,39 +29,30 @@ function statusText(status, paid, simulated) {
   return "Not funded";
 }
 
+function drawnName() {
+  const seat = view?.room?.winnerSeat;
+  if (!seat) return null;
+  return playerName(seat);
+}
+
 function phaseTitle(room) {
   if (room.phase === "waiting") return "Waiting for an opponent";
-  if (room.phase === "awaiting_deposits") return "Fund the pot to start";
-  if (room.phase === "playing") return `Round ${room.round} — make your move`;
+  if (room.phase === "awaiting_deposits") return drawnName() ? `${drawnName()} is the winner` : "Fund the pot";
   if (room.phase === "resolved") return "Game over";
   return "This room has closed";
 }
 
 function phaseSub(room) {
-  if (room.phase === "waiting") return "Share the join code. The game starts when both seats are funded.";
-  if (room.phase === "awaiting_deposits") return "Both entries need to land before the first round.";
-  if (room.phase === "playing") return "Pick in secret. Both throws reveal together.";
+  if (room.phase === "waiting") return "Share the join code. A winner is drawn as soon as both seats are filled.";
+  if (room.phase === "awaiting_deposits") {
+    return "Both entries still need to land. The claim code appears when they do.";
+  }
   if (room.phase === "resolved") return "The pot is won. Redeem the code to move it to a wallet.";
   return "This room is no longer accepting players.";
 }
 
 function playerName(seat) {
   return view?.players.find((player) => player.seat === seat)?.name || `Seat ${seat.toUpperCase()}`;
-}
-
-function revealHtml(reveal) {
-  if (!reveal) return "";
-  const outcome =
-    reveal.outcome === "draw"
-      ? `Draw · round ${reveal.round} replays`
-      : `${playerName(reveal.outcome)} wins round ${reveal.round}`;
-  return `
-    <div class="reveal">
-      <div class="throw"><span>${esc(playerName("a"))}</span><strong>${THROWS[reveal.a] || "—"}</strong></div>
-      <span class="vs">vs</span>
-      <div class="throw"><span>${esc(playerName("b"))}</span><strong>${THROWS[reveal.b] || "—"}</strong></div>
-      <span class="pill" data-status="${reveal.outcome === "draw" ? "pending" : "paid"}">${esc(outcome)}</span>
-    </div>`;
 }
 
 function renderSeats(room, players, you, demoMode) {
@@ -115,58 +103,28 @@ function renderPlay(room, picks, result, you, players, demoMode) {
   const body = $("play-body");
 
   if (room.phase === "waiting" || room.phase === "awaiting_deposits" || room.phase === "expired") {
+    const name = drawnName();
     title.textContent =
-      room.seats === 1
-        ? "The arena is open"
-        : view.pot.funded === 0
-          ? "Fund the pot to start"
-          : "One deposit to go";
+      room.phase === "expired"
+        ? "This room expired"
+        : room.seats === 1
+          ? "The arena is open"
+          : name
+            ? `${name} was drawn`
+            : "Fund the pot";
     sub.textContent =
-      room.phase === "expired" ? "This room expired." : "Deposits are handled by the Tokenpe hosted checkout.";
+      room.phase === "expired"
+        ? "This room expired."
+        : "Deposits are handled by the Tokenpe hosted checkout.";
     const message =
       room.seats === 1
         ? "Waiting for a second player to take the open seat."
         : you && !you.paid
-          ? "Your entry is the missing piece. Deposit to start the round."
+          ? "Your entry is the missing piece."
           : you && you.paid
             ? "Your entry is in. Waiting for the other seat to fund."
             : "Waiting for both entries.";
-    body.innerHTML = `<div class="waiting"><span class="spinner"></span>${esc(message)}</div>${revealHtml(picks.reveal)}`;
-    return;
-  }
-
-  if (room.phase === "playing") {
-    if (!you) {
-      title.textContent = "Spectating";
-      sub.textContent = "The players are picking. This page updates live.";
-      body.innerHTML = `<div class="waiting"><span class="spinner"></span>Waiting for the throws to reveal.</div>${revealHtml(picks.reveal)}`;
-      return;
-    }
-
-    if (picks.yourPick) {
-      title.textContent = "Locked in";
-      sub.textContent = "Your throw is sealed until your opponent picks.";
-      body.innerHTML = `<div class="waiting"><span class="spinner"></span>You picked <strong>&nbsp;${THROWS[picks.yourPick]}&nbsp;</strong>. ${
-        picks.opponentPicked ? "Revealing…" : "Waiting for your opponent."
-      }</div>${revealHtml(picks.reveal)}`;
-      return;
-    }
-
-    title.textContent = picks.opponentPicked ? "Your opponent picked — your move" : "Make your move";
-    sub.textContent = "Best of one. A draw replays the round with no extra deposit.";
-    body.innerHTML = `
-      <div class="moves">
-        ${["rock", "paper", "scissors"]
-          .map(
-            (move) => `
-            <button class="move" data-action="pick" data-move="${move}" ${busy ? "disabled" : ""}>
-              <span class="glyph">${THROWS[move]}</span>
-              <span class="sub">${BEATS[move]}</span>
-            </button>`,
-          )
-          .join("")}
-      </div>
-      ${revealHtml(picks.reveal)}`;
+    body.innerHTML = `<div class="waiting"><span class="spinner"></span>${esc(message)}</div>`;
     return;
   }
 
@@ -190,8 +148,7 @@ function renderPlay(room, picks, result, you, players, demoMode) {
             ${esc(expiryText(result.codeExpiresAt))}.
             ${result.claimed ? " This code has already been redeemed." : ""}
           </p>
-        </div>
-        ${revealHtml(picks.reveal)}`;
+        </div>`;
       return;
     }
 
@@ -200,8 +157,7 @@ function renderPlay(room, picks, result, you, players, demoMode) {
         <p class="eyebrow">${you ? "You lost" : "Result"}</p>
         <h3>${esc(winner?.name || "The winner")} takes ${money(view.pot.potUsd)}</h3>
         <p class="hint">The pot is withdrawn from the merchant's Tokenpe balance when the winner redeems their code.</p>
-      </div>
-      ${revealHtml(picks.reveal)}`;
+      </div>`;
   }
 }
 
@@ -216,7 +172,7 @@ function render() {
   $("phase-sub").textContent = phaseSub(room);
   $("pot").textContent = money(pot.potUsd);
   $("pot-sub").textContent = `${pot.funded} of ${pot.seats} seats funded · ${money(room.entryFeeUsd)} each`;
-  $("round-pill").textContent = room.phase === "resolved" ? "Settled" : `Round ${room.round}`;
+  $("round-pill").textContent = room.phase === "resolved" ? "Settled" : room.winnerSeat ? "Drawn" : "Open";
   $("share-box").hidden = room.seats > 1 || room.phase !== "waiting";
 
   const badge = $("payout-badge");
@@ -285,23 +241,6 @@ async function simulate() {
   }
 }
 
-async function pick(move) {
-  if (!session) return;
-  busy = true;
-  render();
-  try {
-    applyView(
-      await api(`/api/rooms/${encodeURIComponent(roomId)}/pick`, {
-        method: "POST",
-        body: { playerToken: session.token, move },
-      }),
-    );
-  } finally {
-    busy = false;
-    render();
-  }
-}
-
 document.addEventListener("click", async (event) => {
   const target = event.target.closest("[data-action]");
   if (!target) return;
@@ -320,8 +259,6 @@ document.addEventListener("click", async (event) => {
       await deposit();
     } else if (action === "simulate") {
       await simulate();
-    } else if (action === "pick") {
-      await pick(target.dataset.move);
     }
   } catch (err) {
     toast(toastEl, err.message, "error");
