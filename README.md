@@ -50,7 +50,8 @@ moves real funds. `api.staging.tokenpe.com` is on **mainnet** today, so `.env` h
 | `TOKENPE_PORTAL_EMAIL` / `TOKENPE_PORTAL_PASSWORD` | — | Needed to pay an arbitrary winner wallet. |
 | `CONSOLE_USER` / `CONSOLE_PASSWORD` | `arena` / `change-me` | HTTP Basic gate for `/console`. |
 | `CLAIM_TTL_HOURS` | `24` | How long a winning code stays valid. |
-| `STATE_FILE` | `./data/state.json` | `/tmp/…` automatically on Vercel. |
+| `STATE_FILE` | `./data/state.json` | `/tmp/…` automatically on Vercel when KV is absent. |
+| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | — | Injected by the Vercel Upstash integration; enables durable state. |
 
 ## Deploying on Vercel
 
@@ -72,15 +73,13 @@ vercel --prod
 
 Set the same variables for `preview` if you want preview deployments to work.
 
-**Serverless state:** Vercel's filesystem is read-only except `/tmp`, and `/tmp` is per instance
-and lost on a cold start. The app falls back to `/tmp/tokenpe-arena-state.json` there, which is
-fine for a short demo on a warm instance but is not durable. For a reliable live game, run
-`npm start` on a small VM/Render/Fly box (the state file then persists) or back the store with
-Vercel KV. Payouts are awaited inside the request because work after the response is not
-guaranteed on Vercel.
+**State:** the Upstash KV integration injects `KV_REST_API_URL` and `KV_REST_API_TOKEN`. When both
+are set, every request takes a short Redis lock, loads the room document, and writes it back after
+the response — so rooms survive a cold start and multiple instances. Without them the arena uses a
+local file (`/tmp` on Vercel, which is per instance and not durable).
 
-The deployment's failure mode is a lost room or claim after a cold start; it will not lose
-money, because a claim id is the withdrawal idempotency key.
+Payouts are awaited inside the request because work after the response is not guaranteed on
+Vercel. The claim id remains the withdrawal idempotency key, so a retry cannot pay twice.
 
 ## The demo path
 
@@ -190,7 +189,6 @@ simulated and API-key modes).
   arbitrary funds; keep them in `.env`, and never log them.
 - The withdrawal must fall under the merchant's approval threshold (platform default `$10,000`),
   or it lands in `pending_approval` and waits for an admin.
-- **Vercel state is ephemeral** (see the deployment section).
 
 ### Before a real demo
 

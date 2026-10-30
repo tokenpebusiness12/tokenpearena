@@ -45,6 +45,17 @@ function phaseSub(room) {
   return "This room is no longer accepting players.";
 }
 
+function showRoomError(message) {
+  $("phase-title").textContent = "Room not found";
+  $("phase-sub").textContent = message;
+  $("seats").innerHTML = "";
+  $("share-box").hidden = true;
+  $("play-title").textContent = "Start a new game";
+  $("play-sub").textContent = "This room's state is no longer available.";
+  $("play-body").innerHTML = '<a class="btn primary" href="/">Back to the arena</a>';
+  $("join-inline").hidden = true;
+}
+
 function playerName(seat) {
   return view?.players.find((player) => player.seat === seat)?.name || `Seat ${seat.toUpperCase()}`;
 }
@@ -194,6 +205,9 @@ async function poll() {
     if (err.status === 404) {
       clearInterval(timer);
       toast(toastEl, "That room no longer exists.", "error");
+      showRoomError("This room is no longer available. Start a new game.");
+    } else {
+      showRoomError(err.message);
     }
   } finally {
     inFlight = false;
@@ -292,6 +306,7 @@ async function boot() {
     timer = setInterval(poll, 1500);
   } catch (err) {
     toast(toastEl, err.message);
+    showRoomError(err.message);
   }
 }
 

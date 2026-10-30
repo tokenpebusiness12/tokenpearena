@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApp } from "./lib/app.mjs";
 import { loadConfig } from "./lib/env.mjs";
+import { kvFromEnv } from "./lib/kv.mjs";
 import { createStore } from "./lib/store.mjs";
 import { createTokenpe } from "./lib/tokenpe.mjs";
 
@@ -16,7 +17,8 @@ try {
   process.exit(1);
 }
 
-const store = createStore(config.stateFile);
+const kv = kvFromEnv();
+const store = createStore(config.stateFile, { kv });
 const client = createTokenpe({ apiUrl: config.apiUrl, apiKey: config.apiKey });
 const { server } = createApp({
   config,
@@ -36,6 +38,7 @@ server.listen(port, () => {
   console.log(`Merchant key    →  ${config.apiKey ? (config.apiKey.startsWith("tk_live_") ? "LIVE" : "test") : "MISSING"}`);
   console.log(`Entry fee       →  $${config.entryFeeUsd} per player (pot $${(Number(config.entryFeeUsd) * 2).toFixed(2)})`);
   console.log(`Payout mode     →  ${config.payoutMode}`);
+  console.log(`State store     →  ${store.usingKv ? "Upstash KV" : "local file"}`);
   console.log(`Demo buttons    →  ${config.demoMode ? "on" : "off"}`);
 
   if (!config.apiKey) {
