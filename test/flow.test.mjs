@@ -609,6 +609,59 @@ test("a failed source transaction retries with a new idempotency key", async () 
   }
 });
 
+test("a failure before broadcast retries with a new idempotency key", async () => {
+  const fake = await startFake();
+  const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
+  const app = await boot({ fake, dir, mode: "portal" });
+
+  try {
+    const { roomId, tokenA, tokenB } = await setupGame(app.base);
+
+    const code = await winningCode(app.base, roomId, tokenA, tokenB);
+    const claim = await call(app.base, "/api/claims", {
+      method: "POST",
+      body: {
+        code: code,
+        walletAddress: `0x${"34".repeat(20)}`,
+        destChainId: "8453",
+        destAsset: "base:usdc",
+      },
+    });
+    assert.equal(claim.status, 200);
+
+    fake.withdrawals.set("wd_unbroadcast", {
+      id: "wd_unbroadcast",
+      status: "failed",
+      txHash: null,
+      mode: "flow",
+      lastError: "could not read the source balance: RPC unavailable",
+    });
+
+    const record = app.store.state.claims[claim.body.claimId];
+    record.status = "failed";
+    record.error = "could not read the source balance: RPC unavailable";
+    record.retrySafe = false;
+    record.withdrawalId = "wd_unbroadcast";
+    record.txHash = null;
+    record.paidAt = null;
+    record.attempts = [{ at: new Date().toISOString(), mode: "portal", status: "failed" }];
+    app.store.flush();
+
+    const auth = `Basic ${Buffer.from("arena:secret").toString("base64")}`;
+    const retried = await call(app.base, `/api/console/claims/${claim.body.claimId}/release`, {
+      method: "POST",
+      headers: { Authorization: auth },
+    });
+    assert.equal(retried.status, 200);
+    assert.equal(retried.body.claim.status, "paid");
+    assert.equal(fake.calls.portalCreate.at(-1).idempotencyKey, `${claim.body.claimId}-r1`);
+  } finally {
+    await app.close();
+    await fake.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("a delayed Dynamic flow settles through the claim poll", async () => {
   const fake = await startFake({ settleOnCreate: false });
   const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
