@@ -111,6 +111,24 @@ async function setupGame(base, { deposit = "demo" } = {}) {
 }
 
 async function winningCode(base, roomId, tokenA, tokenB) {
+  const before = await call(base, `/api/rooms/${roomId}`, {
+    headers: { "X-Player-Token": tokenA },
+  });
+  assert.equal(before.status, 200);
+
+  if (before.body.room.phase === "playing") {
+    const pickA = await call(base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenA, move: "rock" },
+    });
+    const pickB = await call(base, `/api/rooms/${roomId}/pick`, {
+      method: "POST",
+      body: { playerToken: tokenB, move: "scissors" },
+    });
+    assert.equal(pickA.status, 200);
+    assert.equal(pickB.status, 200);
+  }
+
   for (const token of [tokenA, tokenB]) {
     const view = await call(base, `/api/rooms/${roomId}`, {
       headers: { "X-Player-Token": token },
@@ -123,7 +141,7 @@ async function winningCode(base, roomId, tokenA, tokenB) {
     }
     assert.equal(view.body.result.claimCode, null);
   }
-  throw new Error("room did not draw a winner");
+  throw new Error("room did not resolve a winner");
 }
 
 test("two real deposits, a win, a code and a portal payout", async () => {
@@ -167,7 +185,9 @@ test("two real deposits, a win, a code and a portal payout", async () => {
     fake.markPaid(depB.body.paymentId);
 
     const funded = await call(app.base, `/api/rooms/${roomId}?token=${encodeURIComponent(tokenA)}`);
-    assert.equal(funded.body.room.phase, "resolved");
+    assert.equal(funded.body.room.phase, "playing");
+    assert.equal(funded.body.room.winnerSeat, null);
+    assert.equal(funded.body.result, null);
     assert.equal(funded.body.pot.potUsd, "2.00");
     assert.equal(funded.body.pot.funded, 2);
 
@@ -235,7 +255,7 @@ test("simulated mode completes the same flow without touching Tokenpe's money", 
   }
 });
 
-test("both paid seats draw exactly one winner", async () => {
+test("both paid seats settle one winner via RPS", async () => {
   const fake = await startFake();
   const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
   const app = await boot({ fake, dir });
@@ -484,7 +504,7 @@ test("the claim rejects a wrong-family address or an unknown token", async () =>
   }
 });
 
-test("no winner is drawn before both entry fees are paid", async () => {
+test("no winner is chosen before both entry fees are paid", async () => {
   const fake = await startFake();
   const dir = mkdtempSync(join(tmpdir(), "arena-flow-"));
   const app = await boot({ fake, dir });
@@ -530,11 +550,12 @@ test("no winner is drawn before both entry fees are paid", async () => {
     const b = await call(app.base, `/api/rooms/${roomId}`, {
       headers: { "X-Player-Token": tokenB },
     });
-    assert.equal(a.body.room.phase, "resolved");
-    assert.ok(["a", "b"].includes(a.body.room.winnerSeat));
-    assert.equal(a.body.room.winnerSeat, b.body.room.winnerSeat);
-    const codes = [a.body.result?.claimCode, b.body.result?.claimCode].filter(Boolean);
-    assert.equal(codes.length, 1);
+    assert.equal(a.body.room.phase, "playing");
+    assert.equal(b.body.room.phase, "playing");
+    assert.equal(a.body.room.winnerSeat, null);
+    assert.equal(b.body.room.winnerSeat, null);
+    assert.equal(a.body.result, null);
+    assert.equal(b.body.result, null);
   } finally {
     await app.close();
     await fake.close();
