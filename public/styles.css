@@ -169,6 +169,16 @@ h3 { margin: 0; }
   font-size: 13px;
 }
 
+.select-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.select-pair .field {
+  margin: 0;
+}
+
 input, select {
   width: 100%;
   padding: 12px 12px;

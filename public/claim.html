@@ -40,7 +40,16 @@
         </label>
         <div class="field" id="token-field" hidden>
           <span>Payout token</span>
-          <select id="payout-option"></select>
+          <div class="select-pair">
+            <label class="field">
+              <span>Chain</span>
+              <select id="payout-chain"></select>
+            </label>
+            <label class="field">
+              <span>Token</span>
+              <select id="payout-token"></select>
+            </label>
+          </div>
           <p class="hint" id="payout-hint" hidden></p>
         </div>
         <label class="field">

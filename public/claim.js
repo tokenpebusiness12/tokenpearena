@@ -10,11 +10,33 @@ let claimId = null;
 let timer = null;
 let inFlight = false;
 let payoutOptions = [];
+let sourceAsset = null;
 
 function selectedOption() {
-  const select = $("payout-option");
-  if (!select || !select.value || $("token-field").hidden) return null;
-  return payoutOptions.find((option) => option.id === select.value) || null;
+  const chain = $("payout-chain");
+  const token = $("payout-token");
+  if (!chain || !chain.value || !token || !token.value || $("token-field").hidden) return null;
+  return (
+    payoutOptions.find(
+      (option) => String(option.chainId) === chain.value && option.id === token.value,
+    ) || null
+  );
+}
+
+function optionsForChain(chainId) {
+  return payoutOptions.filter((option) => String(option.chainId) === String(chainId));
+}
+
+function populateTokens(chainId) {
+  const token = $("payout-token");
+  const rows = optionsForChain(chainId);
+  token.innerHTML = rows
+    .map((option) => {
+      const direct = option.id === sourceAsset ? " · direct" : "";
+      return `<option value="${esc(option.id)}">${esc(option.symbol)}${direct}</option>`;
+    })
+    .join("");
+  token.disabled = rows.length === 0;
 }
 
 function validAddress(family, value) {
@@ -202,17 +224,26 @@ async function boot() {
     try {
       const catalog = await api("/api/payout-options");
       payoutOptions = Array.isArray(catalog.options) ? catalog.options : [];
+      sourceAsset = catalog.sourceAsset || null;
       if (payoutOptions.length) {
         $("token-field").hidden = false;
-        $("payout-option").innerHTML = payoutOptions
-          .map((option) => {
-            const direct = option.id === catalog.sourceAsset ? " · direct" : "";
-            return `<option value="${esc(option.id)}">${esc(option.chain)} · ${esc(
-              option.symbol,
-            )}${direct}</option>`;
-          })
+        const chains = [];
+        const seen = new Set();
+        for (const option of payoutOptions) {
+          const chainId = String(option.chainId);
+          if (seen.has(chainId)) continue;
+          seen.add(chainId);
+          chains.push({ id: chainId, label: option.chain || chainId });
+        }
+        $("payout-chain").innerHTML = chains
+          .map((chain) => `<option value="${esc(chain.id)}">${esc(chain.label)}</option>`)
           .join("");
-        $("payout-option").addEventListener("change", updatePayoutHint);
+        populateTokens(chains[0]?.id);
+        $("payout-chain").addEventListener("change", () => {
+          populateTokens($("payout-chain").value);
+          updatePayoutHint();
+        });
+        $("payout-token").addEventListener("change", updatePayoutHint);
         updatePayoutHint();
       }
     } catch {
