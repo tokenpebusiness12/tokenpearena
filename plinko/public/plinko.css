@@ -1,37 +1,5 @@
-.house-setup { max-width: 460px; }
+.plinko-controls { display: flex; flex-direction: column; }
 
-.plinko-layout {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 28px;
-  align-items: start;
-}
+.plinko-board { width: min(100%, 680px); }
 
-.plinko-controls .field:first-child { margin-top: 0; }
-
-.quick {
-  display: flex;
-  gap: 6px;
-  margin: -6px 0 6px;
-}
-
-.quick .btn { flex: 1; }
-
-.plinko-board {
-  width: 100%;
-  max-width: 640px;
-  justify-self: center;
-}
-
-.plinko-board canvas {
-  display: block;
-  width: 100%;
-  background: #fff;
-  border: 1px solid var(--rule);
-}
-
-.cashout-bar { margin: 0 0 20px; }
-
-@media (max-width: 760px) {
-  .plinko-layout { grid-template-columns: 1fr; }
-}
+.plinko-board canvas { display: block; width: 100%; background: transparent; }

@@ -6,10 +6,11 @@ const canvas = $("board");
 const ctx = canvas.getContext("2d");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const INK = "#1c2421";
-const RULE = "#c5cdc7";
-const STAKE = [194, 65, 12];
-const FIELD = [244, 246, 243];
+const PEG = "#ffffff";
+const SLOT_INK = "#05080a";
+const BALL = "#ff2e63";
+const LOW = [255, 200, 0];
+const HIGH = [255, 0, 63];
 
 let paytable = null;
 let landed = null;
@@ -38,14 +39,14 @@ function resize() {
 
 function slotColor(x100, max) {
   const t = x100 <= 100 || max <= 100 ? 0 : Math.log(x100 / 100) / Math.log(max / 100);
-  const mix = FIELD.map((c, i) => Math.round(c + (STAKE[i] - c) * (0.15 + 0.85 * t)));
+  const mix = LOW.map((c, i) => Math.round(c + (HIGH[i] - c) * t));
   return `rgb(${mix.join(",")})`;
 }
 
 function draw(g, ball = null) {
   ctx.clearRect(0, 0, g.width, g.height);
 
-  ctx.fillStyle = INK;
+  ctx.fillStyle = PEG;
   for (let r = 0; r < g.rows; r += 1) {
     const pegs = r + 3;
     const y = g.top + r * g.rowGap;
@@ -61,32 +62,36 @@ function draw(g, ball = null) {
   const table = paytable?.[g.rows]?.[risk] || [];
   const max = Math.max(...table, 100);
   const slotY = g.top + (g.rows - 1) * g.rowGap + g.rowGap * 0.75;
-  ctx.font = `600 ${Math.max(9, Math.min(13, g.spacing * 0.3))}px Figtree, sans-serif`;
+  ctx.font = `800 ${Math.max(9, Math.min(13, g.spacing * 0.3))}px Figtree, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   table.forEach((x100, k) => {
     const x = g.center + (k - g.rows / 2) * g.spacing;
-    const w = g.spacing - 3;
+    const w = g.spacing - 4;
+    const lift = landed === k ? 4 : 0;
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    roundRect(x - w / 2, slotY + 3, w, g.slotHeight, 4);
     ctx.fillStyle = slotColor(x100, max);
-    ctx.fillRect(x - w / 2, slotY, w, g.slotHeight);
-    if (landed === k) {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x - w / 2 + 1, slotY + 1, w - 2, g.slotHeight - 2);
-    }
-    ctx.fillStyle = x100 >= 300 ? "#fff7f2" : INK;
-    ctx.fillText(`${x100 / 100}`, x, slotY + g.slotHeight / 2);
+    roundRect(x - w / 2, slotY + lift, w, g.slotHeight, 4);
+    ctx.fillStyle = SLOT_INK;
+    ctx.fillText(`${x100 / 100}×`, x, slotY + lift + g.slotHeight / 2);
   });
 
   if (ball) {
-    ctx.fillStyle = `rgb(${STAKE.join(",")})`;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = BALL;
+    ctx.shadowColor = BALL;
+    ctx.shadowBlur = 10;
     ctx.beginPath();
     ctx.arc(ball.x, ball.y, Math.max(4, g.spacing * 0.2), 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
+    ctx.shadowBlur = 0;
   }
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fill();
 }
 
 // The server already chose the path; this only replays it.
