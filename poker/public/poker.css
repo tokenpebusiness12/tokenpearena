@@ -147,7 +147,7 @@
 .clock {
   padding: 4px 12px;
   border-radius: 999px;
-  background: var(--bg);
+  background: var(--sink);
   font-size: 22px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
