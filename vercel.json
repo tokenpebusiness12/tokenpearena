@@ -3,7 +3,7 @@
   "functions": {
     "server.mjs": {
       "maxDuration": 60,
-      "includeFiles": "{lib,public,views}/**"
+      "includeFiles": "{lib,public,views,poker,mines,plinko}/**"
     }
   }
 }

@@ -1,0 +1,112 @@
+.house-setup { max-width: 460px; }
+
+.mines-layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.mines-controls .field:first-child { margin-top: 0; }
+
+.quick {
+  display: flex;
+  gap: 6px;
+  margin: -6px 0 6px;
+}
+
+.quick .btn { flex: 1; }
+
+.round-info {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 6px 0;
+}
+
+.stat-row span { color: var(--quiet); font-size: 13px; }
+
+.stat-row strong {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+
+.round-info .btn { margin-top: 10px; }
+
+.mines-board {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  max-width: 460px;
+  width: 100%;
+  justify-self: center;
+}
+
+.tile {
+  aspect-ratio: 1;
+  border: 1px solid var(--ink);
+  background: #fff;
+  cursor: pointer;
+  font-size: 22px;
+  transition: transform 120ms ease, background 120ms ease;
+}
+
+.tile:not(:disabled):hover { background: var(--ink); transform: translateY(-2px); }
+
+.tile:disabled { cursor: default; }
+
+.tile.gem {
+  background: var(--good-wash);
+  border-color: var(--good);
+}
+
+.tile.gem::after {
+  content: "";
+  display: block;
+  width: 38%;
+  aspect-ratio: 1;
+  margin: auto;
+  background: var(--good);
+  transform: rotate(45deg);
+}
+
+.tile.mine,
+.tile.boom {
+  background: var(--bad-wash);
+  border-color: var(--bad);
+}
+
+.tile.mine::after,
+.tile.boom::after {
+  content: "";
+  display: block;
+  width: 42%;
+  aspect-ratio: 1;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--bad);
+}
+
+.tile.boom { background: var(--bad); }
+
+.tile.boom::after { background: var(--bad-wash); }
+
+.tile.dim { background: var(--field); border-color: var(--rule); }
+
+.cashout-bar { margin: 0 0 20px; }
+
+@media (max-width: 760px) {
+  .mines-layout { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile { transition: none; }
+}

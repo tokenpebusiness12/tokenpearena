@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Table · Tokenpe Poker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,560;9..144,640&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/poker/poker.css" />
+    <link rel="icon" href="/favicon.svg" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/">Tokenpe Arena</a>
+      <nav class="games-nav" aria-label="Games">
+        <a href="/">Rock paper scissors</a>
+        <a href="/poker" aria-current="page">Poker</a>
+        <a href="/mines">Mines</a>
+        <a href="/plinko">Plinko</a>
+      </nav>
+      <div class="topbar-right">
+        <span class="pill" id="network-pill" hidden></span>
+        <span class="pill" id="payout-badge">…</span>
+        <a class="nav-link" href="/console">Console</a>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="room-head">
+        <div>
+          <p class="kicker">Table <span id="table-id">—</span></p>
+          <h1 id="phase-title">Loading the table…</h1>
+          <p class="lede" id="phase-sub"></p>
+        </div>
+        <div class="share" id="share-box" hidden>
+          <span class="label">Join code</span>
+          <strong id="join-code">—</strong>
+          <button class="btn small" data-action="copy-join">Copy link</button>
+        </div>
+      </section>
+
+      <section class="pot-strip">
+        <span>Prize pot</span>
+        <strong id="pot">$0.00</strong>
+        <span class="pot-sub" id="pot-sub">0 of 2 buy-ins paid</span>
+      </section>
+
+      <section class="seats" id="seats"></section>
+
+      <section class="felt" id="felt" hidden>
+        <div class="felt-row" id="opponent"></div>
+        <div class="board">
+          <div class="board-cards" id="board"></div>
+          <div class="board-meta">
+            <span id="street">Preflop</span>
+            <strong id="hand-pot">Pot 0</strong>
+            <span id="blinds">Blinds 10 / 20</span>
+          </div>
+        </div>
+        <div class="felt-row you" id="hero"></div>
+      </section>
+
+      <section class="play actions" id="actions" hidden>
+        <div class="play-head">
+          <div>
+            <h2 id="turn-title">Your move</h2>
+            <p class="hint" id="turn-sub"></p>
+          </div>
+          <span class="clock" id="clock"></span>
+        </div>
+        <div class="action-row" id="action-row"></div>
+        <div class="raise-row" id="raise-row" hidden>
+          <input type="range" id="raise-range" />
+          <input type="number" id="raise-amount" inputmode="numeric" />
+          <div class="quick">
+            <button class="btn small ghost" data-size="half">½ pot</button>
+            <button class="btn small ghost" data-size="pot">Pot</button>
+            <button class="btn small ghost" data-size="max">All-in</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="play" id="result" hidden>
+        <div id="result-body"></div>
+      </section>
+
+      <section class="last-hand" id="last-hand" hidden></section>
+
+      <section class="block" id="log-block" hidden>
+        <h2>This hand</h2>
+        <ol class="hand-log" id="log"></ol>
+      </section>
+
+      <section class="join-inline" id="join-inline" hidden>
+        <h2>Take the open seat</h2>
+        <p class="hint">Add your name to join this table.</p>
+        <label class="field">
+          <span>Your name</span>
+          <input id="join-name-inline" maxlength="24" placeholder="Grace" autocomplete="nickname" />
+        </label>
+        <button class="btn primary" id="join-inline-btn">Join this table</button>
+      </section>
+
+      <div class="toast" id="toast" hidden></div>
+    </main>
+
+    <script type="module" src="/poker/table.js"></script>
+  </body>
+</html>

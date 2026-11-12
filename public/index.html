@@ -13,6 +13,12 @@
   <body>
     <header class="topbar">
       <a class="brand" href="/">Tokenpe Arena</a>
+      <nav class="games-nav" aria-label="Games">
+        <a href="/" aria-current="page">Rock paper scissors</a>
+        <a href="/poker">Poker</a>
+        <a href="/mines">Mines</a>
+        <a href="/plinko">Plinko</a>
+      </nav>
       <div class="topbar-right">
         <span class="pill" id="network-pill" hidden></span>
         <span class="pill" id="payout-badge">…</span>
@@ -58,6 +64,28 @@
             </label>
             <button class="btn" id="join-btn">Join room</button>
           </div>
+        </div>
+      </section>
+
+      <section class="more-games">
+        <h2>More games on the same checkout</h2>
+        <p class="hint">Every buy-in goes through Tokenpe checkout. Every win is a one-time code paid from the merchant wallet.</p>
+        <div class="game-cards">
+          <a class="game-card" href="/poker">
+            <span class="eyebrow">Two players</span>
+            <strong>Heads-up poker</strong>
+            <span>No-limit Texas Hold'em. Both buy in; play until one player has every chip and takes the pot.</span>
+          </a>
+          <a class="game-card" href="/mines">
+            <span class="eyebrow">Against the house</span>
+            <strong>Mines</strong>
+            <span>Open tiles on a 5×5 board. Every safe tile raises the multiplier; a mine loses the bet.</span>
+          </a>
+          <a class="game-card" href="/plinko">
+            <span class="eyebrow">Against the house</span>
+            <strong>Plinko</strong>
+            <span>Drop a ball through the pegs. Where it lands sets the multiplier, up to 1,000×.</span>
+          </a>
         </div>
       </section>
 

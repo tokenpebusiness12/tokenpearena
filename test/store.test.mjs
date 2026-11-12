@@ -29,7 +29,7 @@ test("the first run has empty collections", () => {
   const dir = mkdtempSync(join(tmpdir(), "arena-store-"));
   try {
     const store = createStore(join(dir, "missing.json"), { log: silent });
-    assert.deepEqual(store.state, { rooms: {}, claims: {}, payments: {} });
+    assert.deepEqual(store.state, { rooms: {}, claims: {}, payments: {}, tables: {}, sessions: {} });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

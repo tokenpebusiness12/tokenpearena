@@ -29,7 +29,7 @@ function renderClaims(data) {
           .map(
             (claim) => `
             <tr>
-              <td class="mono">${esc(claim.id)}<br /><span class="hint">${esc(claim.roomId)}</span></td>
+              <td class="mono">${esc(claim.id)}<br /><span class="hint">${esc(claim.game || "rps")} · ${esc(claim.roomId)}</span></td>
               <td>${money(claim.potUsd)}<br /><span class="hint">${esc(modeLabel(claim.payoutMode))}</span></td>
               <td><span class="pill" data-status="${esc(claim.status)}">${esc(claim.status.replace("_", " "))}</span></td>
               <td>
@@ -92,6 +92,45 @@ function renderRooms(rows) {
           .join("")}
       </tbody>
     </table>`;
+}
+
+function gameRows(game) {
+  if (game.game === "poker") {
+    return {
+      head: "<th>Table</th><th>Phase</th><th>Hands</th><th>Pot</th><th>Players</th><th>Claimed</th>",
+      row: (t) => `
+        <td class="mono">${esc(t.joinCode)}<br /><span class="hint">${esc(t.id)}</span></td>
+        <td><span class="pill" data-status="${esc(t.phase === "resolved" ? "settled" : t.phase)}">${esc(t.phase)}</span></td>
+        <td>${t.handNumber}</td>
+        <td>${t.potUsd ? money(t.potUsd) : money(t.buyInUsd * 2)}</td>
+        <td>${t.players.map((p) => `${esc(p.name)}${p.paid ? ` · ${p.stack ?? "paid"}` : " · open"}`).join("<br />")}</td>
+        <td>${t.claimed ? "yes" : "no"}</td>`,
+    };
+  }
+  return {
+    head: "<th>Session</th><th>Phase</th><th>Buy-in</th><th>Balance</th><th>Rounds</th><th>Claimed</th>",
+    row: (s) => `
+      <td class="mono">${esc(s.id)}<br /><span class="hint">${esc(s.name)}</span></td>
+      <td><span class="pill" data-status="${esc(s.phase === "cashed_out" ? "settled" : s.phase)}">${esc(s.phase.replace("_", " "))}</span></td>
+      <td>${money(s.buyInUsd)}</td>
+      <td>${s.potUsd ? money(s.potUsd) : money(s.balanceUsd)}</td>
+      <td>${s.rounds}</td>
+      <td>${s.claimed ? "yes" : "no"}</td>`,
+  };
+}
+
+function renderGames(games = []) {
+  $("games").innerHTML = games
+    .map((game) => {
+      const { head, row } = gameRows(game);
+      const body = game.recent.length
+        ? `<table class="table"><thead><tr>${head}</tr></thead><tbody>${game.recent
+            .map((item) => `<tr>${row(item)}</tr>`)
+            .join("")}</tbody></table>`
+        : `<p class="empty">No ${esc(game.label.toLowerCase())} games yet.</p>`;
+      return `<section class="block"><h2>${esc(game.label)}</h2><div class="table-wrap">${body}</div></section>`;
+    })
+    .join("");
 }
 
 function renderDeposits(data) {
@@ -160,6 +199,7 @@ function render(data) {
 
   renderClaims(data);
   renderRooms(data.rooms);
+  renderGames(data.games);
   renderDeposits(data);
 }
 

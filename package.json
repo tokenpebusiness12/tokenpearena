@@ -2,7 +2,7 @@
   "name": "tokenpe-arena",
   "version": "1.0.0",
   "private": true,
-  "description": "Two-player Rock-Paper-Scissors wager demo on Tokenpe's hosted checkout.",
+  "description": "Rock-Paper-Scissors, heads-up poker, Mines and Plinko wager demos on Tokenpe's hosted checkout.",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",

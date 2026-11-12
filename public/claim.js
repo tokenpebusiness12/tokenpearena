@@ -4,6 +4,20 @@ const $ = (id) => document.getElementById(id);
 const toastEl = $("toast");
 const params = new URLSearchParams(location.search);
 const roomId = params.get("room");
+const game = params.get("game");
+const sourceId = params.get("id");
+
+const SOURCES = {
+  poker: (id) => `/api/poker/tables/${encodeURIComponent(id)}`,
+  mines: (id) => `/api/mines/sessions/${encodeURIComponent(id)}`,
+  plinko: (id) => `/api/plinko/sessions/${encodeURIComponent(id)}`,
+};
+
+function prizeSource() {
+  if (game && SOURCES[game] && sourceId) return { id: sourceId, path: SOURCES[game](sourceId) };
+  if (roomId) return { id: roomId, path: `/api/rooms/${encodeURIComponent(roomId)}` };
+  return null;
+}
 
 let config = null;
 let claimId = null;
@@ -250,13 +264,19 @@ async function boot() {
       // Keep the default payout with an EVM address if the catalog is unreachable.
     }
 
-    if (roomId) {
-      const session = readSession(roomId);
+    const source = prizeSource();
+    if (source) {
+      const session = readSession(source.id);
       if (session) {
         try {
-          const view = await api(`/api/rooms/${encodeURIComponent(roomId)}`, {
+          const view = await api(source.path, {
             headers: { "X-Player-Token": session.token },
           });
+          const prize = view.result?.potUsd || view.pot?.potUsd;
+          if (prize) {
+            $("pot-preview").textContent = money(prize);
+            $("pot-preview-2").textContent = money(prize);
+          }
           if (view.result?.claimCode) {
             $("code").value = view.result.claimCode;
             $("wallet").focus();
