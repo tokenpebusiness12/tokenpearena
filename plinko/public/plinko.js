@@ -127,7 +127,8 @@ function animate(path) {
     setTimeout(finish, points.length * step + 400);
     function frame(now) {
       if (done) return;
-      const t = (now - start) / step;
+      // A frame timestamp can be earlier than `start`, which would index points[-1].
+      const t = Math.max(0, (now - start) / step);
       const i = Math.min(Math.floor(t), points.length - 1);
       if (i >= points.length - 1) {
         finish();
@@ -192,6 +193,7 @@ $("drop").addEventListener("click", async () => {
     { betUsd: betValue().toFixed(2), rows: Number($("rows").value), risk: $("risk").value },
     { defer: true },
   );
+  $("drop").disabled = true;
   if (res?.outcome?.drop) await animate(res.outcome.drop.path);
   animating = false;
   if (res?.session) house.apply(res);
