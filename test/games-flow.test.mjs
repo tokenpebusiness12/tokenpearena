@@ -308,7 +308,7 @@ test("poker: a player who stalls past the clock is folded", async () => {
 test("game pages are served from their own folders", async () => {
   const app = await boot();
   try {
-    for (const path of ["/poker", "/poker/table", "/poker/table.js", "/mines", "/mines/mines.js", "/plinko", "/plinko/plinko.js"]) {
+    for (const path of ["/poker", "/poker/table", "/poker/table.js", "/mines", "/mines/mines.js", "/plinko", "/plinko/plinko.js", "/plinko/physics.js"]) {
       const res = await fetch(`${app.base}${path}`);
       assert.equal(res.status, 200, path);
     }

@@ -1,5 +1,14 @@
 .plinko-controls { display: flex; flex-direction: column; }
 
-.plinko-board { width: min(100%, 680px); }
+.plinko-board { width: min(100%, 920px); }
+
+.plinko-layout > .plinko-board { padding: 16px 12px 8px; }
 
 .plinko-board canvas { display: block; width: 100%; background: transparent; }
+
+/* The pyramid needs width for the bins to stay readable, so it sits above
+   the controls until the page is wide enough for a side-by-side board. */
+@media (max-width: 1180px) {
+  .plinko-layout { grid-template-columns: 1fr; }
+  .plinko-layout > .plinko-board { order: -1; }
+}

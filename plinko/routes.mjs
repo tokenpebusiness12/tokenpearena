@@ -6,7 +6,7 @@ export function createPlinkoRoutes(shared, { publicDir }) {
     game: "plinko",
     label: "Plinko",
     publicDir,
-    assets: new Set(["plinko.js", "plinko.css"]),
+    assets: new Set(["plinko.js", "plinko.css", "physics.js"]),
     activeView: () => null,
     actions: {
       drop(session, body, { credit }) {

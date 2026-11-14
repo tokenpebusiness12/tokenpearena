@@ -16,7 +16,7 @@ function paymentText(payment) {
 // The shared shell for a single-player game against the house: buy in through
 // checkout, play rounds, then cash the balance out as a winning code. The game
 // page renders its own board into #game.
-export function createHouse({ game, label, renderGame, historyRow, historyHead }) {
+export function createHouse({ game, label, renderGame, historyRow, historyHead, holdApply }) {
   const toastEl = $("toast");
   const params = new URLSearchParams(location.search);
   const sessionId = params.get("id");
@@ -170,7 +170,7 @@ export function createHouse({ game, label, renderGame, historyRow, historyHead }
     if (s.phase === "playing") renderGame(view, { act, busy: state.busy });
     $("cashout-bar").hidden = s.phase !== "playing";
     $("cashout-btn").textContent = `End session and cash out ${money(s.balanceUsd)}`;
-    $("cashout-btn").disabled = Boolean(view.active) || state.busy;
+    $("cashout-btn").disabled = Boolean(view.active) || state.busy || Boolean(holdApply?.());
     if (s.phase !== "awaiting_deposit" && timer) {
       clearInterval(timer);
       timer = null;
@@ -179,6 +179,7 @@ export function createHouse({ game, label, renderGame, historyRow, historyHead }
 
   async function poll() {
     if (inFlight || !sessionId || !session || state.busy) return;
+    if (holdApply?.()) return;
     inFlight = true;
     try {
       apply(await api(`${apiBase}/${encodeURIComponent(sessionId)}`, { headers: { "X-Player-Token": session.token } }));
