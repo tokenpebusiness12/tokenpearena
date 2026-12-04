@@ -18,7 +18,7 @@ function typedAmount(value) {
 
 function showPay(amount, joinCode = "") {
   const savedName = localStorage.getItem("arena:name") || "";
-  document.querySelector(".hero").outerHTML = `
+  document.querySelector(".ticket").outerHTML = `
     <section class="ticket" id="pay-card">
       <h2>Deposit</h2>
       <p class="hint">Set the amount, then pay at checkout. The table opens after the payment lands.</p>
@@ -126,7 +126,17 @@ async function boot() {
   }
 
   const poker = config?.games?.poker || {};
-  showPay(poker.buyInUsd || config?.entryFeeUsd || "2.00", (params.get("join") || "").toUpperCase());
+  const buyIn = poker.buyInUsd || config?.entryFeeUsd || "2.00";
+  if ($("buy-in-blurb")) $("buy-in-blurb").textContent = money(buyIn);
+  if ($("chips-blurb")) $("chips-blurb").textContent = Number(poker.startingChips || 1000).toLocaleString();
+  if ($("clock-blurb")) $("clock-blurb").textContent = poker.actionSeconds || 60;
+  if ($("mode-note")) {
+    $("mode-note").textContent =
+      config?.payoutMode === "simulated"
+        ? "Practice mode. A claim is marked paid and no funds move."
+        : "A win is paid to the wallet entered at the cashier.";
+  }
+  showPay(buyIn, (params.get("join") || "").toUpperCase());
 }
 
 async function openTable(demo) {

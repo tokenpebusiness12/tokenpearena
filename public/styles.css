@@ -929,6 +929,10 @@ body.landing .topbar-brand { display: inline-flex; }
 
 /* Room head */
 
+.game-about { margin-bottom: 20px; }
+
+.game-about h2 { font-size: 26px; margin-bottom: 8px; }
+
 .room-head {
   display: flex;
   align-items: flex-end;

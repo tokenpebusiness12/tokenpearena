@@ -187,6 +187,8 @@ export function createHouse({ game, label, renderGame, historyRow, historyHead, 
     renderHistory(view);
     renderFairness(view);
     $("game").hidden = s.phase !== "playing";
+    const about = $("game-about");
+    if (about) about.hidden = s.phase === "playing" || s.phase === "cashed_out" || s.phase === "busted";
     if (s.phase === "playing") renderGame(view, { act, busy: state.busy });
     $("cashout-bar").hidden = s.phase !== "playing";
     $("cashout-btn").textContent = s.demo
