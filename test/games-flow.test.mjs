@@ -98,6 +98,60 @@ async function claimTo(base, code, { destChainId = "8453" } = {}) {
   return claim.body.claim;
 }
 
+test("a free demo starts funded and never issues a claim", async () => {
+  const app = await boot({ demoMode: false });
+  try {
+    for (const game of ["mines", "plinko", "chicken"]) {
+      const created = await call(app.base, `/api/${game}/sessions`, {
+        method: "POST",
+        body: { name: "Ada", demo: true },
+      });
+      assert.equal(created.status, 201, game);
+      const view = await call(app.base, `/api/${game}/sessions/${created.body.sessionId}`, {
+        token: created.body.playerToken,
+      });
+      assert.equal(view.body.session.phase, "playing");
+      assert.equal(view.body.session.demo, true);
+      assert.equal(view.body.session.balanceUsd, "10.00");
+      assert.equal(view.body.payment, null);
+      const ended = await call(app.base, `/api/${game}/sessions/${created.body.sessionId}/cashout`, {
+        method: "POST",
+        token: created.body.playerToken,
+        body: {},
+      });
+      assert.equal(ended.status, 200, JSON.stringify(ended.body));
+      assert.equal(ended.body.result.claimCode, null);
+      assert.equal(ended.body.result.demo, true);
+      assert.equal(ended.body.result.potUsd, "10.00");
+    }
+
+    const table = await call(app.base, "/api/poker/tables", {
+      method: "POST",
+      body: { name: "Ada", demo: true },
+    });
+    const playing = await call(app.base, `/api/poker/tables/${table.body.tableId}`, {
+      token: table.body.playerToken,
+    });
+    assert.equal(playing.body.table.phase, "playing");
+    assert.equal(playing.body.table.demo, true);
+    assert.equal(playing.body.you.paid, true);
+    assert.equal(playing.body.pot.funded, 2);
+    assert.equal(playing.body.hand.toAct, "a");
+    assert.equal(playing.body.players.find((player) => player.seat === "b").name, "House");
+    const called = await call(app.base, `/api/poker/tables/${table.body.tableId}/act`, {
+      method: "POST",
+      token: table.body.playerToken,
+      body: { action: "call" },
+    });
+    assert.equal(called.status, 200, JSON.stringify(called.body));
+    assert.equal(called.body.hand.street, "flop");
+    assert.equal(called.body.hand.toAct, "a");
+    assert.equal(called.body.result, null);
+  } finally {
+    await app.close();
+  }
+});
+
 test("mines: a checkout buy-in becomes a balance, a cash-out becomes a paid claim", async () => {
   const app = await boot();
   try {
@@ -178,7 +232,7 @@ test("plinko: drops move the balance and a cash-out pays it out", async () => {
 
     const bad = await call(app.base, "/api/plinko/sessions", {
       method: "POST",
-      body: { name: "Grace", buyInUsd: "3.00" },
+      body: { name: "Grace", buyInUsd: "nope" },
     });
     assert.equal(bad.status, 400);
 
@@ -308,7 +362,7 @@ test("poker: a player who stalls past the clock is folded", async () => {
 test("game pages are served from their own folders", async () => {
   const app = await boot();
   try {
-    for (const path of ["/poker", "/poker/table", "/poker/table.js", "/mines", "/mines/mines.js", "/plinko", "/plinko/plinko.js", "/plinko/physics.js"]) {
+    for (const path of ["/poker", "/poker/table", "/poker/table.js", "/mines", "/mines/mines.js", "/plinko", "/plinko/plinko.js", "/plinko/physics.js", "/chicken", "/chicken/chicken.js"]) {
       const res = await fetch(`${app.base}${path}`);
       assert.equal(res.status, 200, path);
     }
@@ -325,6 +379,7 @@ test("game pages are served from their own folders", async () => {
       ["poker", 0],
       ["mines", 1],
       ["plinko", 0],
+      ["chicken", 0],
     ]);
   } finally {
     await app.close();

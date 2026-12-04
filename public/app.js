@@ -1,4 +1,4 @@
-import { api, modeLabel, paintHeader, toast } from "/ui.js";
+import { api, money, paintHeader, toast } from "/ui.js";
 
 const $ = (id) => document.getElementById(id);
 const toastEl = $("toast");
@@ -14,19 +14,15 @@ function enterRoom(payload) {
 async function boot() {
   try {
     const config = await api("/api/config");
-    $("entry-fee").textContent = config.entryFeeUsd;
+    $("entry-fee").textContent = money(config.entryFeeUsd);
     const blurb = document.getElementById("entry-blurb");
-    if (blurb) blurb.textContent = config.entryFeeUsd;
+    if (blurb) blurb.textContent = money(config.entryFeeUsd);
     paintHeader(config);
-
-    const badge = $("payout-badge");
-    badge.textContent = modeLabel(config.payoutMode);
-    badge.dataset.mode = config.payoutMode;
 
     $("mode-note").textContent =
       config.payoutMode === "simulated"
         ? "Practice mode. A claim is marked paid and no USDC moves."
-        : "A real claim sends the pot from the merchant wallet to the winner.";
+        : "A win is paid to the wallet entered at the cashier.";
 
     if (!config.keyConfigured) {
       toast(toastEl, "TOKENPE_API_KEY is not set, so deposits will fail. Add a tk_test_ key to .env.");
@@ -42,8 +38,6 @@ async function boot() {
     if (join) {
       $("join-code").value = join.toUpperCase();
       $("join-name").focus();
-    } else {
-      $("create-name").focus();
     }
 
     if (new URLSearchParams(location.search).get("canceled")) {

@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { centsToUsd, parseUsd } from "../lib/money.mjs";
+import { depositAmount } from "../lib/house.mjs";
 import { serveGamePage } from "../lib/house.mjs";
 import { applyAction, applyTimeout, freshDeck, legalActions, SEATS, startHand } from "./engine.mjs";
 
@@ -38,7 +39,14 @@ export function createPokerRoutes(shared, { publicDir, newDeck = () => freshDeck
   }
 
   function resolve(table) {
-    if (table.phase === "resolved" && !table.claimCodeHash) shared.issueCode(table, potCents(table));
+    if (table.phase !== "resolved" || table.claimCodeHash || table.potUsd) return;
+    if (table.demo) {
+      const buyIn = parseUsd(table.buyInUsd) ?? 0;
+      table.potCents = buyIn * 2;
+      table.potUsd = centsToUsd(table.potCents);
+      return;
+    }
+    shared.issueCode(table, potCents(table));
   }
 
   function newPlayer(seat, name) {
@@ -65,6 +73,35 @@ export function createPokerRoutes(shared, { publicDir, newDeck = () => freshDeck
     table.button = "a";
     startHand(table, ctx);
     resolve(table);
+    playHouse(table);
+  }
+
+  // A demo table seats House opposite the player. It checks when it can and
+  // calls modest bets, so one person can play the hand through.
+  function houseAction(table, seat) {
+    const legal = legalActions(table, seat);
+    if (!legal) return null;
+    if (legal.check) return { action: "check" };
+    const stack = table.stacks[seat];
+    const comfortable = Math.max(table.hand.bigBlind * 6, Math.floor(stack * 0.35));
+    if (legal.call && legal.toCall <= comfortable) return { action: "call" };
+    return { action: "fold" };
+  }
+
+  function playHouse(table) {
+    if (!table.demo) return false;
+    let moved = false;
+    for (let i = 0; i < 12; i += 1) {
+      const hand = table.hand;
+      if (table.phase !== "playing" || !hand || !table.players[hand.toAct]?.bot) break;
+      const choice = houseAction(table, hand.toAct);
+      if (!choice) break;
+      const result = applyAction(table, hand.toAct, choice, ctx);
+      if (!result.ok) break;
+      moved = true;
+      resolve(table);
+    }
+    return moved;
   }
 
   async function refresh(table) {
@@ -84,6 +121,7 @@ export function createPokerRoutes(shared, { publicDir, newDeck = () => freshDeck
       resolve(table);
       changed = true;
     }
+    if (playHouse(table)) changed = true;
     if (changed || phase !== table.phase) store.save();
     return table;
   }
@@ -110,6 +148,7 @@ export function createPokerRoutes(shared, { publicDir, newDeck = () => freshDeck
         joinCode: table.joinCode,
         phase: table.phase,
         buyInUsd: table.buyInUsd,
+        demo: Boolean(table.demo),
         startingChips: settings.pokerStartingChips,
         handNumber: table.handNumber || 0,
         winnerSeat: table.phase === "resolved" ? table.winnerSeat : null,
@@ -167,7 +206,8 @@ export function createPokerRoutes(shared, { publicDir, newDeck = () => freshDeck
               winnerSeat: table.winnerSeat,
               youWon: seat ? table.winnerSeat === seat : false,
               potUsd: table.potUsd,
-              claimCode: seat && table.winnerSeat === seat ? table.claimCode : null,
+              claimCode: table.demo || !seat || table.winnerSeat !== seat ? null : table.claimCode,
+              demo: Boolean(table.demo),
               claimed: Boolean(table.claimed),
               codeExpiresAt: table.codeExpiresAt,
             }
@@ -197,14 +237,28 @@ export function createPokerRoutes(shared, { publicDir, newDeck = () => freshDeck
       if (!name) return reply(400, { error: "Give your player a name." });
       const id = shared.newId("t");
       const joinCode = shared.newJoinCode((code) => Boolean(findByJoinCode(code)));
+      const demo = Boolean(body.demo);
+      const buyInUsd = demo ? settings.pokerBuyInUsd : depositAmount(body.buyInUsd, settings.pokerBuyInUsd);
+      if (!demo && !buyInUsd) {
+        return reply(400, { error: "Enter a deposit from $0.01 to $1,000.00." });
+      }
       const player = newPlayer("a", name);
+      const players = { a: player };
+      if (demo) {
+        player.paid = true;
+        const house = newPlayer("b", "House");
+        house.paid = true;
+        house.bot = true;
+        players.b = house;
+      }
       tables[id] = {
         id,
         game: "poker",
         joinCode,
-        buyInUsd: settings.pokerBuyInUsd,
+        buyInUsd,
+        demo,
         phase: "waiting",
-        players: { a: player },
+        players,
         stacks: null,
         handNumber: 0,
         button: "a",
@@ -220,6 +274,7 @@ export function createPokerRoutes(shared, { publicDir, newDeck = () => freshDeck
         claimId: null,
         createdAt: nowIso(),
       };
+      if (demo) beginIfFunded(tables[id]);
       store.save();
       return reply(201, { tableId: id, joinCode, seat: "a", playerToken: player.token });
     }
@@ -233,7 +288,9 @@ export function createPokerRoutes(shared, { publicDir, newDeck = () => freshDeck
       if (table.players.b) return reply(409, { error: "That table is full." });
       if (table.phase !== "waiting") return reply(409, { error: "That game has already started." });
       table.players.b = newPlayer("b", name);
+      if (table.demo) table.players.b.paid = true;
       table.phase = "awaiting_deposits";
+      beginIfFunded(table);
       store.save();
       return reply(200, {
         tableId: table.id,
@@ -313,6 +370,7 @@ export function createPokerRoutes(shared, { publicDir, newDeck = () => freshDeck
     if (action === "act") {
       const result = applyAction(table, seat, { action: body.action, amount: body.amount }, ctx);
       if (!result.ok) return reply(result.status, { error: result.error });
+      playHouse(table);
       resolve(table);
       store.save();
       return reply(200, view(table, seat));

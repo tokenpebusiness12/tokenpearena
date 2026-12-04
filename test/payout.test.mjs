@@ -75,6 +75,7 @@ test("config resolves auto to simulated without portal credentials", () => {
     assert.equal(config.payoutMode, "simulated");
     assert.equal(config.entryFeeUsd, "1.00");
     assert.equal(config.demoMode, true);
+    assert.equal(config.operatorsUrl, "https://paygate-liart.vercel.app");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -167,9 +167,6 @@ function render(data) {
   const config = data.config;
 
   paintHeader(config);
-  const badge = $("mode-badge");
-  badge.textContent = modeLabel(config.payoutMode);
-  badge.dataset.mode = config.payoutMode;
 
   const banner = $("mode-banner");
   if (config.payoutMode === "simulated") {
@@ -179,7 +176,7 @@ function render(data) {
   } else if (config.payoutMode === "portal") {
     banner.className = "banner";
     banner.textContent =
-      "Real payouts through the merchant portal session. Each claim is grossed up by Tokenpe's fee and gas so the winner receives the full pot.";
+      "Real payouts through the merchant portal session. Each claim is grossed up by TokenPe's fee and gas so the winner receives the full pot.";
   } else {
     banner.className = "banner warn";
     banner.textContent =

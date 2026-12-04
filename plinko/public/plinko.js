@@ -27,6 +27,7 @@ const house = createHouse({
   game: "plinko",
   label: "Plinko",
   renderGame,
+  preview: () => drawBoard(),
   historyHead: "<th>Rows</th><th>Risk</th>",
   historyRow: (row) => `<td>${row.rows}</td><td>${row.risk}</td>`,
   holdApply: () => requestInFlight || inflight.some((ball) => !ball.landed),

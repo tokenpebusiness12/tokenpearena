@@ -64,13 +64,35 @@ export function modeLabel(mode) {
   return mode;
 }
 
+function settlePill(el) {
+  if (!el) return;
+  el.classList.remove("pill-load");
+  el.removeAttribute("aria-busy");
+  const skel = el.querySelector(".skel");
+  if (skel) skel.remove();
+}
+
 export function paintHeader(config) {
   const net = document.getElementById("network-pill");
   if (net) {
     const label = config?.networkLabel || "";
+    settlePill(net);
     net.textContent = label;
     net.dataset.network = config?.network || "";
     net.hidden = !label;
+  }
+
+  const badge = document.getElementById("payout-badge") || document.getElementById("mode-badge");
+  if (badge && config?.payoutMode) {
+    settlePill(badge);
+    badge.textContent = modeLabel(config.payoutMode);
+    badge.dataset.mode = config.payoutMode;
+  }
+
+  if (config?.operatorsUrl) {
+    for (const cta of document.querySelectorAll("#operators-cta, [data-operators]")) {
+      cta.href = config.operatorsUrl;
+    }
   }
 }
 

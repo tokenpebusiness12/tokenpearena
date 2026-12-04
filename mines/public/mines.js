@@ -34,25 +34,38 @@ function paintBoard(view) {
   }
 }
 
+function nextCash(round) {
+  if (!round?.nextMultiplier) return null;
+  return (round.betCents * round.nextMultiplier) / 100;
+}
+
 function renderGame(view) {
   const round = view.active;
   paintBoard(view);
-  $("start-round").hidden = Boolean(round);
   $("round-info").hidden = !round;
   $("bet").disabled = Boolean(round);
   $("mines").disabled = Boolean(round);
+  const button = $("play-btn");
 
   if (round) {
     $("mult-now").textContent = `${round.multiplier.toFixed(2)}×`;
     $("mult-next").textContent = round.nextMultiplier ? `${round.nextMultiplier.toFixed(2)}×` : "—";
-    $("collect").textContent = round.revealed.length
-      ? `Cash out ${money(round.cashOutCents / 100)}`
-      : "Open a tile first";
-    $("collect").disabled = !round.revealed.length;
+    const upcoming = nextCash(round);
+    if (round.revealed.length) {
+      button.textContent = upcoming
+        ? `Cash out ${money(round.cashOutCents / 100)} · next ${money(upcoming)}`
+        : `Cash out ${money(round.cashOutCents / 100)}`;
+      button.disabled = false;
+    } else {
+      button.textContent = upcoming ? `Next ${money(upcoming)}` : "Next";
+      button.disabled = true;
+    }
     $("round-note").textContent = `${money(round.betCents / 100)} on ${round.mines} mine${round.mines === 1 ? "" : "s"}.`;
     return;
   }
 
+  button.textContent = "Bet";
+  button.disabled = false;
   const last = view.history?.[0];
   $("round-note").textContent = !last
     ? "Pick a bet and the number of mines. More mines pay more per tile."
@@ -65,6 +78,7 @@ const house = createHouse({
   game: "mines",
   label: "Mines",
   renderGame,
+  preview: () => paintBoard({ active: null }),
   historyHead: "<th>Mines</th><th>Tiles</th>",
   historyRow: (row) => `<td>${row.mines}</td><td>${row.revealed.length}${row.hit !== null ? " · mine" : ""}</td>`,
 });
@@ -84,12 +98,14 @@ document.querySelector(".quick").addEventListener("click", (event) => {
   $("bet").value = Math.max(0.01, Math.min(balance, Math.floor(next * 100) / 100)).toFixed(2);
 });
 
-$("start-round").addEventListener("click", () => {
-  const betUsd = betValue().toFixed(2);
-  house.act("start", { betUsd, mines: Number($("mines").value) });
+$("play-btn").addEventListener("click", () => {
+  const round = house.state.view?.active;
+  if (round) {
+    if (round.revealed.length) house.act("collect");
+    return;
+  }
+  house.act("start", { betUsd: betValue().toFixed(2), mines: Number($("mines").value) });
 });
-
-$("collect").addEventListener("click", () => house.act("collect"));
 
 $("board").addEventListener("click", async (event) => {
   const tile = event.target.closest(".tile");

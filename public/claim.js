@@ -11,6 +11,7 @@ const SOURCES = {
   poker: (id) => `/api/poker/tables/${encodeURIComponent(id)}`,
   mines: (id) => `/api/mines/sessions/${encodeURIComponent(id)}`,
   plinko: (id) => `/api/plinko/sessions/${encodeURIComponent(id)}`,
+  chicken: (id) => `/api/chicken/sessions/${encodeURIComponent(id)}`,
 };
 
 function prizeSource() {
@@ -71,6 +72,13 @@ function addressError(family) {
   return `Enter a ${family} wallet address.`;
 }
 
+function showPot(amount) {
+  const label = money(amount);
+  if (label === "—") return;
+  $("pot-preview").textContent = label;
+  $("claim-btn").textContent = `Send ${label}`;
+}
+
 function updatePayoutHint() {
   const option = selectedOption();
   const hint = $("payout-hint");
@@ -83,18 +91,18 @@ function updatePayoutHint() {
   hint.hidden = false;
   hint.textContent =
     option.id === config?.payout?.asset
-      ? "Direct transfer from the merchant's custody wallet."
-      : `Cross-chain Dynamic flow to ${option.chain}.`;
+      ? `Paid in ${option.symbol || "USDC"} on ${option.chain}.`
+      : `Sent on ${option.chain}.`;
   $("wallet").placeholder =
     option.family === "SOL" ? "Base58 Solana address" : option.family === "EVM" ? "0x…" : "Wallet address";
 }
 
 const COPY = {
-  pending: ["Verifying the code", "Checking the code and the merchant balance."],
-  processing: ["Releasing the pot", "The withdrawal is leaving the merchant wallet now."],
-  pending_approval: ["Waiting for approval", "This withdrawal is above the approval threshold."],
-  paid: ["Paid", "The pot left the merchant wallet."],
-  failed: ["Payout failed", "The merchant console can retry this claim."],
+  pending: ["Verifying the code", "Checking the code and the prize."],
+  processing: ["Sending the prize", "The payout is on its way to your wallet."],
+  pending_approval: ["Waiting for approval", "This payout is above the approval threshold."],
+  paid: ["Paid", "The prize was sent to your wallet."],
+  failed: ["Payout failed", "The cashier can retry this claim."],
 };
 
 function renderClaim(claim) {
@@ -123,7 +131,7 @@ function renderClaim(claim) {
         }
         ${
           claim.simulated
-            ? "<p>Simulated release. No funds moved from the merchant wallet.</p>"
+            ? "<p>Practice payout. No funds were sent.</p>"
             : claim.txHash
               ? `<p>Transaction <a class="link mono" href="${esc(explorer)}/tx/${esc(claim.txHash)}" target="_blank" rel="noreferrer">${esc(claim.txHash.slice(0, 18))}…</a></p>`
               : ""
@@ -151,7 +159,7 @@ function renderClaim(claim) {
     claim.status === "paid"
       ? "Keep this page open as your receipt."
       : claim.status === "failed"
-        ? "Retry from the merchant console, or ask the operator to fix the payout and release it again."
+        ? "This payout can be retried from the cashier desk."
         : "This page updates by itself.";
 }
 
@@ -223,17 +231,11 @@ async function boot() {
   try {
     config = await api("/api/config");
     paintHeader(config);
-    const potUsd = money(Number(config.entryFeeUsd) * 2);
-    $("pot-preview").textContent = potUsd;
-    $("pot-preview-2").textContent = potUsd;
 
-    const badge = $("payout-badge");
-    badge.textContent = modeLabel(config.payoutMode);
-    badge.dataset.mode = config.payoutMode;
     $("mode-note").textContent =
       config.payoutMode === "simulated"
         ? "Practice mode. This claim is marked paid and no USDC moves."
-        : "The pot is sent from the merchant wallet to the address you enter.";
+        : "The prize is sent to the wallet address you enter.";
 
     try {
       const catalog = await api("/api/payout-options");
@@ -273,10 +275,7 @@ async function boot() {
             headers: { "X-Player-Token": session.token },
           });
           const prize = view.result?.potUsd || view.pot?.potUsd;
-          if (prize) {
-            $("pot-preview").textContent = money(prize);
-            $("pot-preview-2").textContent = money(prize);
-          }
+          if (prize) showPot(prize);
           if (view.result?.claimCode) {
             $("code").value = view.result.claimCode;
             $("wallet").focus();

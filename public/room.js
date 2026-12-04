@@ -1,4 +1,4 @@
-import { api, copyText, esc, money, modeLabel, paintHeader, readSession, saveSession, toast } from "/ui.js";
+import { api, copyText, esc, money, paintHeader, readSession, saveSession, toast } from "/ui.js";
 
 const $ = (id) => document.getElementById(id);
 const toastEl = $("toast");
@@ -55,7 +55,7 @@ function showRoomError(message) {
   $("share-box").hidden = true;
   $("play-title").textContent = "Start a new game";
   $("play-sub").textContent = "This room's state is no longer available.";
-  $("play-body").innerHTML = '<a class="btn primary" href="/">Back to the arena</a>';
+  $("play-body").innerHTML = '<a class="btn primary" href="/games">Back to the games</a>';
   $("join-inline").hidden = true;
 }
 
@@ -102,7 +102,7 @@ function renderSeats(room, players, you, demoMode) {
           ? `<div class="seat-actions">
                <button class="btn primary small" data-action="deposit" ${busy ? "disabled" : ""}>Deposit ${money(room.entryFeeUsd)}</button>
                ${demoMode ? `<button class="btn ghost small" data-action="simulate" ${busy ? "disabled" : ""}>Simulate payment</button>` : ""}
-               ${you.checkoutUrl && canReopen ? `<a class="link" href="${esc(you.checkoutUrl)}" rel="noreferrer">Reopen checkout</a>` : ""}
+               ${you.checkoutUrl && canReopen ? `<a class="link" href="${esc(you.checkoutUrl)}" rel="noreferrer">Reopen deposit</a>` : ""}
              </div>`
           : "";
 
@@ -133,7 +133,7 @@ function renderPlay(room, picks, result, you, players, demoMode) {
           ? "Fund the pot to start"
           : "One deposit to go";
     sub.textContent =
-      room.phase === "expired" ? "This room expired." : "Deposits are handled by the Tokenpe hosted checkout.";
+      room.phase === "expired" ? "This room expired." : "Both seats deposit before the hand starts.";
     const message =
       room.seats === 1
         ? "Waiting for a second player to take the open seat."
@@ -183,7 +183,7 @@ function renderPlay(room, picks, result, you, players, demoMode) {
 
   if (room.phase === "resolved") {
     title.textContent = "Game over";
-    sub.textContent = "The merchant holds the pot until the code is redeemed.";
+    sub.textContent = "The pot waits at the cashier until the code is redeemed.";
     const winner = players.find((player) => player.seat === result?.winnerSeat);
 
     if (result?.youWon) {
@@ -210,7 +210,7 @@ function renderPlay(room, picks, result, you, players, demoMode) {
       <div class="result lose">
         <p class="eyebrow">${you ? "You lost" : "Result"}</p>
         <h3>${esc(winner?.name || "The winner")} takes ${money(view.pot.potUsd)}</h3>
-        <p class="hint">The pot is withdrawn from the merchant's Tokenpe balance when the winner redeems their code.</p>
+        <p class="hint">The winner takes the pot to the cashier.</p>
       </div>
       ${revealHtml(picks.reveal)}`;
   }
@@ -220,7 +220,7 @@ function render() {
   if (!view) return;
   const { room, players, pot, picks, result, you, demoMode } = view;
 
-  document.title = `Room ${room.joinCode} · Tokenpe Arena`;
+  document.title = `Room ${room.joinCode} · TokenPe Arena`;
   $("room-id").textContent = room.id;
   $("join-code").textContent = room.joinCode;
   $("phase-title").textContent = phaseTitle(room);
@@ -230,9 +230,7 @@ function render() {
   $("round-pill").textContent = room.phase === "resolved" ? "Settled" : `Round ${room.round}`;
   $("share-box").hidden = room.seats > 1 || room.phase !== "waiting";
 
-  const badge = $("payout-badge");
-  badge.textContent = modeLabel(config?.payoutMode || "…");
-  badge.dataset.mode = config?.payoutMode || "";
+  if (config?.payoutMode) paintHeader(config);
 
   renderSeats(room, players, you, demoMode);
   renderPlay(room, picks, result, you, players, demoMode);
@@ -323,7 +321,7 @@ document.addEventListener("click", async (event) => {
 
   try {
     if (action === "copy-join") {
-      const ok = await copyText(`${location.origin}/?join=${view?.room.joinCode || ""}`);
+      const ok = await copyText(`${location.origin}/games?join=${view?.room.joinCode || ""}`);
       toast(toastEl, ok ? "Join link copied." : "Could not copy the link.", ok ? "ok" : "error");
     } else if (action === "copy-code") {
       const code = view?.result?.claimCode;
@@ -365,7 +363,7 @@ document.addEventListener("visibilitychange", () => {
 
 async function boot() {
   if (!roomId) {
-    location.replace("/");
+    location.replace("/games");
     return;
   }
   try {

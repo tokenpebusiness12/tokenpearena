@@ -1,6 +1,14 @@
-import { api, copyText, esc, money, modeLabel, paintHeader, readSession, saveSession, toast } from "/ui.js";
+import { api, copyText, esc, money, paintHeader, readSession, saveSession, toast } from "/ui.js";
 
 const $ = (id) => document.getElementById(id);
+
+function typedAmount(value, maxCents = 100_000) {
+  const text = String(value ?? "").trim().replace(/^\$/, "");
+  if (!/^\d+(\.\d{0,2})?$/.test(text)) return null;
+  const cents = Math.round(Number(text) * 100);
+  if (!Number.isInteger(cents) || cents < 1 || cents > maxCents) return null;
+  return `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
+}
 
 function paymentText(payment) {
   if (!payment) return "Not funded yet.";
@@ -8,7 +16,7 @@ function paymentText(payment) {
   if (payment.status === "awaiting_payment") return "Waiting for the wallet to pay.";
   if (payment.status === "processing") return "Confirming the payment on-chain.";
   if (["failed", "cancelled", "expired"].includes(payment.status)) {
-    return "The payment did not complete. Open checkout again.";
+    return "The deposit did not complete. Open it again.";
   }
   return "Checkout is open.";
 }
@@ -16,7 +24,7 @@ function paymentText(payment) {
 // The shared shell for a single-player game against the house: buy in through
 // checkout, play rounds, then cash the balance out as a winning code. The game
 // page renders its own board into #game.
-export function createHouse({ game, label, renderGame, historyRow, historyHead, holdApply }) {
+export function createHouse({ game, label, renderGame, historyRow, historyHead, holdApply, preview }) {
   const toastEl = $("toast");
   const params = new URLSearchParams(location.search);
   const sessionId = params.get("id");
@@ -70,7 +78,7 @@ export function createHouse({ game, label, renderGame, historyRow, historyHead, 
     $("fund-body").innerHTML = `
       <p class="hint">${esc(paymentText(payment))}</p>
       <div class="seat-actions">
-        <button class="btn primary" data-busy data-house="deposit">Pay ${money(s.buyInUsd)} with Tokenpe</button>
+        <button class="btn primary" data-busy data-house="deposit">Deposit ${money(s.buyInUsd)}</button>
         ${demoMode ? '<button class="btn ghost" data-busy data-house="demo-pay">Simulate payment</button>' : ""}
       </div>`;
   }
@@ -80,6 +88,16 @@ export function createHouse({ game, label, renderGame, historyRow, historyHead, 
     const ended = s.phase === "cashed_out" || s.phase === "busted";
     $("ended").hidden = !ended;
     if (!ended) return;
+    if (s.demo) {
+      $("ended-body").innerHTML = `
+        <div class="result ${s.phase === "busted" ? "lose" : "win"}">
+          <p class="eyebrow">Demo over</p>
+          <h3>${s.phase === "busted" ? "The play balance ran out" : `${money(s.balanceUsd)} in play money`}</h3>
+          <p class="hint">${s.rounds} ${s.rounds === 1 ? "round" : "rounds"}. Nothing was paid out.</p>
+          <a class="btn" href="/${game}">Play again</a>
+        </div>`;
+      return;
+    }
     if (s.phase === "busted") {
       $("ended-body").innerHTML = `
         <div class="result lose">
@@ -155,12 +173,14 @@ export function createHouse({ game, label, renderGame, historyRow, historyHead, 
       s.phase === "awaiting_deposit"
         ? `Buy in for ${money(s.buyInUsd)} to start.`
         : s.phase === "playing"
-          ? `Bought in for ${money(s.depositUsd)}. Cash out whenever you like.`
-          : "This session has ended.";
+          ? s.demo
+            ? `Free demo with ${money(s.depositUsd)}. This balance is not paid out.`
+            : `Bought in for ${money(s.depositUsd)}. Cash out whenever you like.`
+          : s.demo
+            ? "This demo has ended. Nothing was paid out."
+            : "This session has ended.";
 
-    const badge = $("payout-badge");
-    badge.textContent = modeLabel(state.config?.payoutMode || "…");
-    badge.dataset.mode = state.config?.payoutMode || "";
+    if (state.config?.payoutMode) paintHeader(state.config);
 
     renderFund(view);
     renderEnded(view);
@@ -169,7 +189,9 @@ export function createHouse({ game, label, renderGame, historyRow, historyHead, 
     $("game").hidden = s.phase !== "playing";
     if (s.phase === "playing") renderGame(view, { act, busy: state.busy });
     $("cashout-bar").hidden = s.phase !== "playing";
-    $("cashout-btn").textContent = `End session and cash out ${money(s.balanceUsd)}`;
+    $("cashout-btn").textContent = s.demo
+      ? "End demo"
+      : `End session and cash out ${money(s.balanceUsd)}`;
     $("cashout-btn").disabled = Boolean(view.active) || state.busy || Boolean(holdApply?.());
     if (s.phase !== "awaiting_deposit" && timer) {
       clearInterval(timer);
@@ -206,42 +228,135 @@ export function createHouse({ game, label, renderGame, historyRow, historyHead, 
   });
 
   $("cashout-btn").addEventListener("click", async () => {
-    if (!confirm(`End the session and cash out ${money(state.view?.session.balanceUsd)}?`)) return;
+    const demo = state.view?.session.demo;
+    const message = demo
+      ? "End the demo? Nothing is paid out."
+      : `End the session and cash out ${money(state.view?.session.balanceUsd)}?`;
+    if (!confirm(message)) return;
     await act("cashout");
   });
 
-  $("start-btn").addEventListener("click", async () => {
-    const name = $("player-name").value.trim();
+  async function openSession(demo) {
+    const name = ($("player-name")?.value || localStorage.getItem("arena:name") || "Player").trim();
     if (!name) return toast(toastEl, "Give your player a name.");
-    const button = $("start-btn");
-    button.disabled = true;
+    const button = demo ? $("demo-btn") : $("start-btn");
+    if (button) button.disabled = true;
     try {
       const res = await api(apiBase, {
         method: "POST",
-        body: { name, buyInUsd: $("buy-in").value, clientSeed: $("client-seed").value.trim() },
+        body: {
+          name,
+          buyInUsd: demo ? undefined : $("buy-in")?.value,
+          clientSeed: $("client-seed")?.value.trim() || "",
+          demo,
+        },
       });
       localStorage.setItem("arena:name", name);
       saveSession(res.sessionId, { token: res.playerToken });
       location.href = `/${game}?id=${encodeURIComponent(res.sessionId)}`;
     } catch (err) {
       toast(toastEl, err.message);
-      button.disabled = false;
+      if (button) button.disabled = false;
     }
-  });
+  }
+
+  $("start-btn").addEventListener("click", () => openSession(false));
+  $("demo-btn")?.addEventListener("click", () => openSession(true));
+
+  function renderPay() {
+    $("game").hidden = true;
+    $("setup").hidden = false;
+    const buyIns = state.config?.games?.house?.buyIns || ["1.00"];
+    const amount = buyIns[0];
+    const capCents = Math.min(100_000, Math.round(Number(state.config?.games?.house?.maxPayoutUsd || 25) * 100));
+    const capLabel = money(capCents / 100);
+    $("setup").innerHTML = `
+      <h2>Deposit</h2>
+      <p class="hint">Set the amount, then pay at checkout. A session can cash out up to ${capLabel}.</p>
+      <label class="field">
+        <span>Amount</span>
+        <div class="bet-group">
+          <span class="bet-unit">$</span>
+          <input id="deposit-amount" inputmode="decimal" value="${esc(amount)}" autocomplete="off" />
+          <div class="quick">
+            ${buyIns.map((value) => `<button type="button" data-amount="${esc(value)}">${money(value)}</button>`).join("")}
+          </div>
+        </div>
+      </label>
+      <button class="btn primary" id="pay-btn" type="button">Deposit ${money(amount)}</button>
+      <button class="btn" id="demo-btn" type="button">Play free demo</button>
+      <p class="hint">A $10 demo. Nothing is paid out.</p>`;
+    const input = $("deposit-amount");
+    const button = $("pay-btn");
+    const sync = () => {
+      const next = typedAmount(input.value, capCents);
+      button.textContent = next ? `Deposit ${money(next)}` : "Deposit";
+    };
+    input.addEventListener("input", sync);
+    $("setup").querySelector(".quick").addEventListener("click", (event) => {
+      const picked = event.target.dataset.amount;
+      if (!picked) return;
+      input.value = picked;
+      sync();
+    });
+    button.addEventListener("click", () => payNow(typedAmount(input.value, capCents), capLabel));
+    $("demo-btn").addEventListener("click", () => openSession(true));
+  }
+
+  async function payNow(buyInUsd, capLabel = "$1,000.00") {
+    const button = $("pay-btn");
+    if (!buyInUsd) {
+      toast(toastEl, `Enter a deposit from $0.01 to ${capLabel}.`);
+      return;
+    }
+    if (button) button.disabled = true;
+    const name = localStorage.getItem("arena:name") || "Player";
+    try {
+      const res = await api(apiBase, {
+        method: "POST",
+        body: { name, buyInUsd, demo: false },
+      });
+      localStorage.setItem("arena:name", name);
+      saveSession(res.sessionId, { token: res.playerToken });
+      const deposit = await api(`${apiBase}/${encodeURIComponent(res.sessionId)}/deposit`, {
+        method: "POST",
+        body: { playerToken: res.playerToken },
+      });
+      if (!deposit.checkoutUrl) {
+        toast(toastEl, "Checkout did not open.");
+        if (button) button.disabled = false;
+        return;
+      }
+      location.href = deposit.checkoutUrl;
+    } catch (err) {
+      toast(toastEl, err.message);
+      if (button) button.disabled = false;
+    }
+  }
 
   async function boot() {
     try {
       state.config = await api("/api/config");
       paintHeader(state.config);
-      const badge = $("payout-badge");
-      badge.textContent = modeLabel(state.config.payoutMode);
-      badge.dataset.mode = state.config.payoutMode;
     } catch (err) {
       toast(toastEl, err.message);
     }
     if (!sessionId || !session) {
-      if (sessionId) toast(toastEl, "This session belongs to another browser. Start your own.");
-      renderSetup();
+      if (sessionId) {
+        toast(toastEl, "This session belongs to another browser. Start your own.");
+        renderPay();
+        return;
+      }
+      if (params.get("demo") === "1") {
+        $("game").hidden = false;
+        preview?.();
+        if (!$("player-name").value.trim()) {
+          $("player-name").value = localStorage.getItem("arena:name") || "Player";
+        }
+        openSession(true);
+        return;
+      }
+      renderPay();
       return;
     }
     if (params.get("canceled")) toast(toastEl, "Checkout canceled. Your buy-in is still open.", "ok");

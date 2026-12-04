@@ -1,4 +1,4 @@
-import { api, copyText, esc, money, modeLabel, paintHeader, readSession, saveSession, toast } from "/ui.js";
+import { api, copyText, esc, money, paintHeader, readSession, saveSession, toast } from "/ui.js";
 
 const $ = (id) => document.getElementById(id);
 const toastEl = $("toast");
@@ -46,9 +46,12 @@ function phaseTitle(table) {
 }
 
 function phaseSub(table) {
+  if (table.demo && table.phase === "waiting") return "Free demo. Share the code. The hand starts when they sit down. Nothing is paid out.";
   if (table.phase === "waiting") return "Share the join code. Cards are dealt when both buy-ins land.";
   if (table.phase === "awaiting_deposits") return "Both buy-ins must be paid before the first hand.";
+  if (table.demo && table.phase === "playing") return "House has the other seat. Nothing is paid out.";
   if (table.phase === "playing") return `${chips(table.startingChips)} chips each to start. Take every chip to win the pot.`;
+  if (table.demo) return "Demo over. Nothing was paid out.";
   return "One player has every chip. The winner redeems a code for the pot.";
 }
 
@@ -73,7 +76,7 @@ function renderSeats() {
             <span class="pill" data-status="${player.paid ? "paid" : esc(player.status)}">${esc(statusText(player))}</span>
           </div>
           <h3>${esc(player.name)}</h3>
-          <p class="seat-meta">${money(table.buyInUsd)} buy-in</p>
+          <p class="seat-meta">${table.demo ? "Play money" : `${money(table.buyInUsd)} buy-in`}</p>
           ${
             canPay
               ? `<div class="seat-actions">
@@ -248,6 +251,16 @@ function renderResult() {
   $("result").hidden = table.phase !== "resolved";
   if (table.phase !== "resolved") return;
   const winner = nameOf(result.winnerSeat);
+  if (table.demo) {
+    $("result-body").innerHTML = `
+      <div class="result ${result.youWon ? "win" : "lose"}">
+        <p class="eyebrow">${result.youWon ? "You won the demo" : "Demo over"}</p>
+        <h3>${esc(winner)} takes the play chips</h3>
+        <p class="hint">Nothing was paid out.</p>
+        <a class="btn" href="/poker">Play again</a>
+      </div>`;
+    return;
+  }
   if (result.youWon) {
     $("result-body").innerHTML = `
       <div class="result win">
@@ -268,7 +281,7 @@ function renderResult() {
     <div class="result lose">
       <p class="eyebrow">${you ? "You lost" : "Result"}</p>
       <h3>${esc(winner)} takes ${money(result.potUsd)}</h3>
-      <p class="hint">The pot is withdrawn from the merchant's Tokenpe balance when the winner redeems their code.</p>
+      <p class="hint">The winner takes the pot to the cashier.</p>
       <a class="btn" href="/poker">Open a new table</a>
     </div>`;
 }
@@ -276,18 +289,18 @@ function renderResult() {
 function render() {
   if (!view) return;
   const { table, pot } = view;
-  document.title = `Table ${table.joinCode} · Tokenpe Poker`;
+  document.title = `Table ${table.joinCode} · TokenPe Poker`;
   $("table-id").textContent = table.joinCode;
   $("join-code").textContent = table.joinCode;
   $("phase-title").textContent = phaseTitle(table);
   $("phase-sub").textContent = phaseSub(table);
   $("pot").textContent = money(pot.potUsd);
-  $("pot-sub").textContent = `${pot.funded} of 2 buy-ins paid · ${money(table.buyInUsd)} each`;
+  $("pot-sub").textContent = table.demo
+    ? "Free demo. Nothing is paid out."
+    : `${pot.funded} of 2 buy-ins paid · ${money(table.buyInUsd)} each`;
   $("share-box").hidden = table.phase !== "waiting";
 
-  const badge = $("payout-badge");
-  badge.textContent = modeLabel(config?.payoutMode || "…");
-  badge.dataset.mode = config?.payoutMode || "";
+  if (config?.payoutMode) paintHeader(config);
 
   renderSeats();
   renderFelt();
