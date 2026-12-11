@@ -52,7 +52,7 @@
           <ol class="steps">
             <li>Both players deposit the buy-in.</li>
             <li>Blinds rise every few hands, so a game always finishes.</li>
-            <li>You have <span id="clock-blurb">60</span> seconds to act. Run out the clock and you check, or fold if there is a bet.</li>
+            <li><span>You have <span id="clock-blurb">60</span> seconds to act. If the clock runs out, you check, or you fold when there is a bet.</span></li>
             <li>The winner takes a one-time code to the cashier.</li>
           </ol>
           <p class="hint" id="mode-note"></p>
@@ -66,8 +66,13 @@
             <input id="create-name" maxlength="24" placeholder="Ada" autocomplete="nickname" />
           </label>
           <button class="btn primary" id="create-btn">Open a table for<span id="buy-in">$2.00</span></button>
-          <button class="btn" id="demo-btn">Play free demo</button>
-          <p class="hint">House sits across from you. Nothing is paid out.</p>
+          <button class="btn" id="demo-btn" type="button">Play free demo</button>
+          <div class="demo-choices" id="demo-choices" hidden>
+            <button class="btn" id="demo-bot" type="button">Play the house</button>
+            <button class="btn" id="demo-friend" type="button">Play a friend</button>
+            <p class="hint">The house is a bot. A friend gets a join code and sits across from you. Nothing is paid out.</p>
+          </div>
+          <p class="hint">Free play does not pay out.</p>
 
           <div class="ticket-split">
             <h2>Join with a code</h2>

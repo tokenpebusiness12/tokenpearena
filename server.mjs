@@ -5,6 +5,7 @@ import { createApp } from "./lib/app.mjs";
 import { loadConfig } from "./lib/env.mjs";
 import { kvFromEnv } from "./lib/kv.mjs";
 import { createStore } from "./lib/store.mjs";
+import { createVercelCacheKv } from "./lib/vercel-cache.mjs";
 import { createTokenpe } from "./lib/tokenpe.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -17,7 +18,7 @@ try {
   process.exit(1);
 }
 
-const kv = kvFromEnv();
+const kv = kvFromEnv() || createVercelCacheKv();
 const store = createStore(config.stateFile, { kv });
 const client = createTokenpe({ apiUrl: config.apiUrl, apiKey: config.apiKey });
 const { server } = createApp({

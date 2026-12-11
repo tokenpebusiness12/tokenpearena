@@ -375,6 +375,9 @@ h2 { font-size: 18px; }
   border-top: 1px solid var(--line);
 }
 
+.demo-choices { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.demo-choices .hint { margin: 0; }
+
 /* Forms */
 
 .field { display: flex; flex-direction: column; gap: 6px; margin: 14px 0; }

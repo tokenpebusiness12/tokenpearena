@@ -31,7 +31,12 @@ function showPay(amount, joinCode = "") {
       </label>
       <button class="btn primary" id="pay-btn" type="button">Deposit ${money(amount)}</button>
       <button class="btn" id="demo-btn" type="button">Play free demo</button>
-      <p class="hint">House sits across from you. Nothing is paid out.</p>
+      <div class="demo-choices" id="demo-choices" hidden>
+        <button class="btn" id="demo-bot" type="button">Play the house</button>
+        <button class="btn" id="demo-friend" type="button">Play a friend</button>
+        <p class="hint">The house is a bot. A friend gets a join code and sits across from you. Nothing is paid out.</p>
+      </div>
+      <p class="hint">Free play does not pay out.</p>
       <div class="ticket-split">
         <h2>Join with a code</h2>
         <label class="field">
@@ -52,7 +57,7 @@ function showPay(amount, joinCode = "") {
     button.textContent = next ? `Deposit ${money(next)}` : "Deposit";
   });
   button.addEventListener("click", () => payTable(typedAmount(input.value)));
-  $("demo-btn").addEventListener("click", () => openTable(true));
+  bindDemoChoices();
   $("join-btn").addEventListener("click", joinTable);
   for (const field of [$("join-code"), $("join-name")]) {
     field.addEventListener("keydown", (event) => {
@@ -117,13 +122,7 @@ async function boot() {
     toast(toastEl, err.message);
   }
 
-  if (params.get("demo") === "1") {
-    if (!$("create-name").value.trim()) {
-      $("create-name").value = localStorage.getItem("arena:name") || "Player";
-    }
-    openTable(true);
-    return;
-  }
+  const showDemoChoices = params.get("demo") === "1";
 
   const poker = config?.games?.poker || {};
   const buyIn = poker.buyInUsd || config?.entryFeeUsd || "2.00";
@@ -137,15 +136,31 @@ async function boot() {
         : "A win is paid to the wallet entered at the cashier.";
   }
   showPay(buyIn, (params.get("join") || "").toUpperCase());
+  if (showDemoChoices) {
+    const choices = $("demo-choices");
+    if (choices) choices.hidden = false;
+  }
 }
 
-async function openTable(demo) {
+function bindDemoChoices() {
+  $("demo-btn")?.addEventListener("click", () => {
+    const choices = $("demo-choices");
+    if (choices) choices.hidden = false;
+  });
+  $("demo-bot")?.addEventListener("click", () => openTable(true, "house"));
+  $("demo-friend")?.addEventListener("click", () => openTable(true, "friend"));
+}
+
+async function openTable(demo, opponent) {
   const name = ($("create-name")?.value || $("join-name")?.value || localStorage.getItem("arena:name") || "Player").trim();
   if (!name) return toast(toastEl, "Give your player a name.");
-  const button = demo ? $("demo-btn") : $("create-btn");
+  const button = demo ? $(opponent === "friend" ? "demo-friend" : "demo-bot") : $("create-btn");
   if (button) button.disabled = true;
   try {
-    const payload = await api("/api/poker/tables", { method: "POST", body: { name, demo } });
+    const payload = await api("/api/poker/tables", {
+      method: "POST",
+      body: { name, demo, ...(demo ? { opponent } : {}) },
+    });
     localStorage.setItem("arena:name", name);
     enterTable(payload);
   } catch (err) {
@@ -155,7 +170,7 @@ async function openTable(demo) {
 }
 
 $("create-btn").addEventListener("click", () => openTable(false));
-$("demo-btn").addEventListener("click", () => openTable(true));
+bindDemoChoices();
 
 $("join-btn").addEventListener("click", async () => {
   const name = $("join-name").value.trim();

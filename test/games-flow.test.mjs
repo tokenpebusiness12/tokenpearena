@@ -152,6 +152,39 @@ test("a free demo starts funded and never issues a claim", async () => {
   }
 });
 
+test("a free friend table shows a join code and deals when the friend sits", async () => {
+  const app = await boot();
+  try {
+    const created = await call(app.base, "/api/poker/tables", {
+      method: "POST",
+      body: { name: "Ada", demo: true, opponent: "friend" },
+    });
+    assert.equal(created.status, 201);
+    assert.match(created.body.joinCode, /^[0-9A-Z]{6}$/);
+    const waiting = await call(app.base, `/api/poker/tables/${created.body.tableId}`, {
+      token: created.body.playerToken,
+    });
+    assert.equal(waiting.body.table.phase, "waiting");
+    assert.equal(waiting.body.table.bot, false);
+    assert.equal(waiting.body.table.joinCode, created.body.joinCode);
+    assert.equal(waiting.body.players.length, 1);
+
+    const joined = await call(app.base, "/api/poker/join", {
+      method: "POST",
+      body: { joinCode: created.body.joinCode, name: "Grace" },
+    });
+    assert.equal(joined.status, 200);
+    const playing = await call(app.base, `/api/poker/tables/${created.body.tableId}`, {
+      token: joined.body.playerToken,
+    });
+    assert.equal(playing.body.table.phase, "playing");
+    assert.equal(playing.body.players.find((player) => player.seat === "b").name, "Grace");
+    assert.equal(playing.body.you.seat, "b");
+  } finally {
+    await app.close();
+  }
+});
+
 test("mines: a checkout buy-in becomes a balance, a cash-out becomes a paid claim", async () => {
   const app = await boot();
   try {

@@ -15,6 +15,7 @@ let busy = false;
 let inFlight = false;
 let timer = null;
 let actionKey = "";
+let misses = 0;
 
 function cardHtml(card) {
   if (!card) return '<span class="card slot"></span>';
@@ -46,10 +47,11 @@ function phaseTitle(table) {
 }
 
 function phaseSub(table) {
-  if (table.demo && table.phase === "waiting") return "Free demo. Share the code. The hand starts when they sit down. Nothing is paid out.";
+  if (table.demo && table.phase === "waiting") return "Free game. Send the join code to a friend. The hand starts when they sit down. Nothing is paid out.";
   if (table.phase === "waiting") return "Share the join code. Cards are dealt when both buy-ins land.";
   if (table.phase === "awaiting_deposits") return "Both buy-ins must be paid before the first hand.";
-  if (table.demo && table.phase === "playing") return "House has the other seat. Nothing is paid out.";
+  if (table.bot && table.phase === "playing") return "House has the other seat. Nothing is paid out.";
+  if (table.demo && table.phase === "playing") return "Free game against your friend. Nothing is paid out.";
   if (table.phase === "playing") return `${chips(table.startingChips)} chips each to start. Take every chip to win the pot.`;
   if (table.demo) return "Demo over. Nothing was paid out.";
   return "One player has every chip. The winner redeems a code for the pot.";
@@ -324,8 +326,14 @@ async function poll() {
   try {
     const opts = session ? { headers: { "X-Player-Token": session.token } } : {};
     view = await api(`/api/poker/tables/${encodeURIComponent(tableId)}`, opts);
+    misses = 0;
     render();
   } catch (err) {
+    // A new table can miss once while another server copy catches up.
+    if (err.status === 404 && misses < 5) {
+      misses += 1;
+      return;
+    }
     toast(toastEl, err.status === 404 ? "That table no longer exists." : err.message);
     if (err.status === 404 && timer) clearInterval(timer);
   } finally {

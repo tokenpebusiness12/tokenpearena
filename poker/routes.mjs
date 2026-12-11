@@ -149,6 +149,7 @@ export function createPokerRoutes(shared, { publicDir, newDeck = () => freshDeck
         phase: table.phase,
         buyInUsd: table.buyInUsd,
         demo: Boolean(table.demo),
+        bot: Boolean(table.bot),
         startingChips: settings.pokerStartingChips,
         handNumber: table.handNumber || 0,
         winnerSeat: table.phase === "resolved" ? table.winnerSeat : null,
@@ -238,14 +239,15 @@ export function createPokerRoutes(shared, { publicDir, newDeck = () => freshDeck
       const id = shared.newId("t");
       const joinCode = shared.newJoinCode((code) => Boolean(findByJoinCode(code)));
       const demo = Boolean(body.demo);
+      const withFriend = demo && body.opponent === "friend";
       const buyInUsd = demo ? settings.pokerBuyInUsd : depositAmount(body.buyInUsd, settings.pokerBuyInUsd);
       if (!demo && !buyInUsd) {
         return reply(400, { error: "Enter a deposit from $0.01 to $1,000.00." });
       }
       const player = newPlayer("a", name);
       const players = { a: player };
-      if (demo) {
-        player.paid = true;
+      if (demo) player.paid = true;
+      if (demo && !withFriend) {
         const house = newPlayer("b", "House");
         house.paid = true;
         house.bot = true;
@@ -257,6 +259,7 @@ export function createPokerRoutes(shared, { publicDir, newDeck = () => freshDeck
         joinCode,
         buyInUsd,
         demo,
+        bot: demo && !withFriend,
         phase: "waiting",
         players,
         stacks: null,
@@ -274,7 +277,7 @@ export function createPokerRoutes(shared, { publicDir, newDeck = () => freshDeck
         claimId: null,
         createdAt: nowIso(),
       };
-      if (demo) beginIfFunded(tables[id]);
+      if (demo && !withFriend) beginIfFunded(tables[id]);
       store.save();
       return reply(201, { tableId: id, joinCode, seat: "a", playerToken: player.token });
     }
