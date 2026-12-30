@@ -24,7 +24,7 @@ player B ─┘                        └────────────�
                  winner code ──► claim page ──► withdrawal
 ```
 
-- No build step and no dependencies: Node's `http` and `fetch`.
+- No build step. The server uses Node's `http` and `fetch`, plus `@vercel/functions` for Vercel Runtime Cache.
 - The merchant key and portal password live on the server and never reach the browser.
 - All Tokenpe calls are server-side, so the browser origin never needs to be in
   `CORS_ALLOWED_ORIGINS`.
@@ -101,36 +101,30 @@ Vercel. The claim id remains the withdrawal idempotency key, so a retry cannot p
 
 ## The demo path
 
-Open `/`. The player deposits with Tokenpe, plays Mines, then withdraws the balance to a wallet.
-`/console` is the presenter view of the merchant wallet. If checkout is unavailable, **Play free**
-starts a labeled play-money session that is not paid out.
+1. Open `/`. The sample label stays in the header. The Mines board on the left is an example
+   until a session starts.
+2. Pick `$1`, `$2`, `$5`, or **Other**, then press **Deposit**. The button label follows the
+   amount. Checkout opens on Tokenpe.
+3. A successful payment returns to `/` with the live board and the balance in the header.
+   A cancelled or failed payment returns with the amount still selected and a short message.
+4. Play Mines, then **Withdraw**. A positive balance becomes a one-time payout code.
+5. Open `/claim`, enter the code, pick a token, and enter the wallet address. The page polls
+   until the payout is `paid`.
+6. `/console` (Basic auth) shows the merchant balance, deposits, sessions and claims, and can
+   retry a failed payout.
 
-The older room flow is still on the API:
+**Play free with $10 play money** starts a labeled demo. Nothing is paid out.
 
-1. **Create a room** at `/`. Seat A gets a six-character join code and a share link.
-2. **Second browser** (incognito) opens `/?join=CODE`, joins as seat B, and both seats show
-   `funded 0 of 2`.
-3. Both press **Deposit $2.00**. The browser redirects to the Tokenpe hosted checkout. Returning
-   to the room polls the API until both payments are `paid`.
-4. **Pick rock, paper or scissors.** Picks stay hidden until both players have chosen. A draw
-   replays the round with no extra deposit.
-5. The winner sees the pot and an eight-character code. The loser sees the reveal.
-6. The winner opens **Claim to my wallet**, enters the code (pre-filled from their session),
-   chooses the payout token, and enters the wallet address for that chain.
-7. The claim page polls until `paid`, showing the tx hash. `/console` (Basic auth) shows the
-   merchant balance, deposits, rooms and claims, and can retry a failed payout.
-
-The code is shown only to the winner's seat, single-use, and expires.
+On a phone the deposit form stacks above the board.
 
 ### If on-chain payment is not funded
 
-`DEMO_MODE=true` adds **Simulate payment** on each seat. It marks the entry paid locally and
-lets the demo reach the winner without a funded buyer wallet. The UI labels simulated entries
-and simulated releases; nothing pretends to be an on-chain transfer.
+Without a merchant key, Deposit reports that checkout is unavailable. Use **Play free** to
+rehearse the board. `DEMO_MODE=true` also keeps the console **Simulate release** button.
 
 ## Poker
 
-`/poker` opens a table with a join code, the same way a room works. Both players pay
+The public `/poker` page redirects to `/`. The API is unchanged. A table opens with a join code, the same way a room works. Both players pay
 `POKER_BUY_IN_USD` through checkout; when both payments are `paid` each gets
 `POKER_STARTING_CHIPS` chips and hand 1 is dealt. It is a freezeout: hands continue until one
 player holds every chip, then that player gets the winning code for both buy-ins (the
@@ -146,12 +140,14 @@ player holds every chip, then that player gets the winning code for both buy-ins
 - The action clock is enforced when anyone polls the table, so a player who leaves cannot stall
   the game.
 
-## Mines and Plinko
+## Mines, Plinko, and Chicken
 
-Both play against the merchant. A player opens a session, picks a buy-in from
-`HOUSE_BUY_INS_USD` and pays it through checkout; the paid amount becomes their balance. Rounds
-take the bet from the balance and credit any win. **End session and cash out** turns the balance
-into a winning code, claimed on the same `/claim` page.
+The public Mines game is the sample page at `/`. `/mines`, `/plinko`, and `/chicken` redirect
+home. The engines and APIs stay in the repo.
+
+House games play against the merchant. A paid buy-in becomes the session balance. Rounds
+take the bet from the balance and credit any win. **Withdraw** turns a positive balance
+into a winning code, claimed on `/claim`.
 
 - **Mines**: 25 tiles, 1–24 mines. A safe tile pays the fair odds less `HOUSE_EDGE_BPS`
   (3 mines, 2 tiles is 0.99 × 25/22 × 24/21 = 1.28×). A mine loses the bet. Mine positions stay on
@@ -216,16 +212,19 @@ into a winning code, claimed on the same `/claim` page.
 | `POST /api/poker/tables/:id/deposit` | Create/reuse this seat's buy-in payment |
 | `POST /api/poker/tables/:id/demo-pay` | Demo-only local funding |
 | `POST /api/poker/tables/:id/act` | `{action: fold\|check\|call\|raise\|allin, amount}`; `amount` is the raise-to total |
-| `POST /api/{mines,plinko}/sessions` | Open a session `{name, buyInUsd, clientSeed?}` |
-| `GET /api/{mines,plinko}/sessions/:id` | Session, balance, history and fairness (token required) |
-| `POST /api/{mines,plinko}/sessions/:id/deposit` | Create/reuse the buy-in payment |
-| `POST /api/{mines,plinko}/sessions/:id/demo-pay` | Demo-only local funding |
-| `POST /api/{mines,plinko}/sessions/:id/cashout` | End the session; a positive balance becomes a winning code |
+| `POST /api/{mines,plinko,chicken}/sessions` | Open a session `{name, buyInUsd, clientSeed?}` |
+| `GET /api/{mines,plinko,chicken}/sessions/:id` | Session, balance, history and fairness (token required) |
+| `POST /api/{mines,plinko,chicken}/sessions/:id/deposit` | Create/reuse the buy-in payment |
+| `POST /api/{mines,plinko,chicken}/sessions/:id/demo-pay` | Demo-only local funding |
+| `POST /api/{mines,plinko,chicken}/sessions/:id/cashout` | End the session; a positive balance becomes a winning code |
 | `POST /api/mines/sessions/:id/start` | `{betUsd, mines}` |
 | `POST /api/mines/sessions/:id/reveal` | `{tile}` (0–24) |
 | `POST /api/mines/sessions/:id/collect` | Cash out the current round |
 | `POST /api/plinko/sessions/:id/drop` | `{betUsd, rows, risk}` |
 | `GET /api/plinko/paytable` | Multipliers in hundredths |
+| `POST /api/chicken/sessions/:id/start` | `{betUsd, difficulty}` |
+| `POST /api/chicken/sessions/:id/step` | Advance one lane |
+| `POST /api/chicken/sessions/:id/collect` | Cash out the current round |
 
 Player identity is a random token held in `localStorage`; the room view never leaks the other
 player's pick or the winner's code. Claim attempts are rate-limited per IP.
@@ -236,13 +235,12 @@ player's pick or the winner's code. Claim attempts are rate-limited per IP.
 npm test
 ```
 
-81 tests, no network: pick resolution, pot math, code normalization/one-time hashes, fee gross-up,
+98 tests, no network: pick resolution, pot math, code normalization/one-time hashes, fee gross-up,
 portal-session caching, config mode selection, state persistence across a restart, and an
 end-to-end flow against a fake Tokenpe API (real deposits → win → claim → portal payout, plus
 simulated and API-key modes). The games add hand ranking and heads-up betting rules
-(`test/poker.test.mjs`), Mines and Plinko odds, caps and determinism (`test/mines.test.mjs`,
-`test/plinko.test.mjs`), and checkout → play → claim flows for all three
-(`test/games-flow.test.mjs`).
+(`test/poker.test.mjs`), Mines, Plinko, and Chicken odds, caps and determinism, and checkout →
+play → claim flows (`test/games-flow.test.mjs`).
 
 ## Known limits
 

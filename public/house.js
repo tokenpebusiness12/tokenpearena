@@ -110,18 +110,6 @@ export function createHouse({ game, label, renderGame, historyRow, historyHead, 
     note.textContent = message || "";
   }
 
-  function renderSetup() {
-    $("setup").hidden = false;
-    const buyIns = state.config?.games?.house?.buyIns || ["1.00"];
-    $("buy-in").innerHTML = buyIns
-      .map((value) => `<option value="${esc(value)}">${money(value)}</option>`)
-      .join("");
-    $("cap-note").textContent = `Cash-outs are capped at ${money(state.config?.games?.house?.maxPayoutUsd)} per session.`;
-    const lastName = localStorage.getItem("arena:name");
-    if (lastName) $("player-name").value = lastName;
-    $("title").textContent = label;
-  }
-
   function renderFund(view) {
     $("fund").hidden = true;
   }
@@ -296,8 +284,6 @@ export function createHouse({ game, label, renderGame, historyRow, historyHead, 
         method: "POST",
         body: {
           name,
-          buyInUsd: demo ? undefined : $("buy-in")?.value,
-          clientSeed: $("client-seed")?.value.trim() || "",
           demo,
         },
       });
