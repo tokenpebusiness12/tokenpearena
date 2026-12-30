@@ -399,7 +399,8 @@ test("game pages are served from their own folders", async () => {
     assert.equal(home.status, 200);
     const homeHtml = await home.text();
     assert.match(homeHtml, /Payments by Tokenpe/);
-    assert.match(homeHtml, /tokenpearena/);
+    assert.match(homeHtml, />arena</);
+    assert.match(homeHtml, /Sample/);
     for (const path of ["/mines", "/poker", "/poker/table", "/plinko", "/chicken", "/games", "/fair", "/room"]) {
       const res = await fetch(`${app.base}${path}`, { redirect: "manual" });
       assert.equal(res.status, 302, path);

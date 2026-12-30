@@ -206,19 +206,19 @@ export function createHouse({ game, label, renderGame, historyRow, historyHead, 
       s.phase === "playing"
         ? "Play Mines"
         : s.phase === "awaiting_deposit"
-          ? "Complete the Tokenpe deposit"
+          ? "Finish the deposit"
           : s.demo
             ? "Free play ended"
-            : "Withdraw the balance";
+            : "Withdraw";
     $("sub").textContent =
       s.phase === "awaiting_deposit"
-        ? `Pay ${money(s.buyInUsd)} with Tokenpe to start.`
+        ? `Pay ${money(s.buyInUsd)} with Tokenpe.`
         : s.phase === "playing"
           ? s.demo
-            ? `Free play with ${money(s.depositUsd)}. This balance is not paid out.`
-            : `Paid with Tokenpe · ${money(s.depositUsd)}. Play, then withdraw what is left.`
+            ? `Free play · ${money(s.depositUsd)}. Not paid out.`
+            : `Paid ${money(s.depositUsd)}. Play, then withdraw.`
           : s.demo
-            ? "This free play has ended. Nothing was paid out."
+            ? "Nothing was paid out."
             : "This session has ended.";
     paintDemoPath(s);
 
@@ -311,15 +311,15 @@ export function createHouse({ game, label, renderGame, historyRow, historyHead, 
     $("game").hidden = true;
     $("setup").hidden = false;
     paintDemoPath(null);
-    if ($("title")) $("title").textContent = "Pay with Tokenpe, then play Mines";
-    if ($("sub")) $("sub").textContent = "Deposit, open a few tiles, and withdraw what is left. Tokenpe moves the money.";
+    if ($("title")) $("title").textContent = "Deposit, play, withdraw";
+    if ($("sub")) $("sub").textContent = "Pay with Tokenpe, play Mines, then cash out.";
     const buyIns = state.config?.games?.house?.buyIns || ["1.00"];
     const amount = buyIns[0];
     const capCents = Math.min(100_000, Math.round(Number(state.config?.games?.house?.maxPayoutUsd || 25) * 100));
     const capLabel = money(capCents / 100);
     $("setup").innerHTML = `
-      <h2>Deposit with Tokenpe</h2>
-      <p class="hint">Choose an amount, then pay on Tokenpe checkout. A session can withdraw up to ${capLabel}.</p>
+      <h2>Deposit</h2>
+      <p class="hint">Choose an amount. Max withdraw ${capLabel}.</p>
       <label class="field">
         <span>Amount</span>
         <div class="bet-group">
@@ -331,8 +331,8 @@ export function createHouse({ game, label, renderGame, historyRow, historyHead, 
         </div>
       </label>
       <button class="btn primary" id="pay-btn" type="button">Pay ${money(amount)} with Tokenpe</button>
-      <button class="btn" id="demo-btn" type="button">Play free if checkout is unavailable</button>
-      <p class="hint">Free play uses $10 of play money. Nothing is paid out.</p>`;
+      <button class="btn" id="demo-btn" type="button">Play free</button>
+      <p class="hint">Free play is $10 of play money. Nothing is paid out.</p>`;
     const input = $("deposit-amount");
     const button = $("pay-btn");
     const sync = () => {

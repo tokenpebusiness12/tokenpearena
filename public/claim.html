@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Withdraw · tokenpearena</title>
+    <title>Withdraw · arena</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -12,15 +12,19 @@
   </head>
   <body class="demo">
     <header class="topbar">
-      <a class="brand" href="/">tokenpearena</a>
-      <p class="brand-note">Sample store · Payments by Tokenpe</p>
+      <a class="brand" href="/">
+        <span class="brand-text">
+          <span class="brand-kicker">Sample</span>
+          <span>arena</span>
+        </span>
+      </a>
+      <p class="brand-note">Payments by Tokenpe</p>
     </header>
 
     <main class="shell narrow">
       <section class="demo-hero">
-        <p class="kicker">Step 3 · Withdraw</p>
-        <h1>Send the payout to a wallet</h1>
-        <p class="lede">Tokenpe pays this balance from the merchant wallet.</p>
+        <h1>Withdraw</h1>
+        <p class="lede">Enter the code and a wallet. Tokenpe sends the payout.</p>
       </section>
 
       <ol class="demo-steps">
@@ -34,7 +38,7 @@
           <span class="label">Amount</span>
           <strong id="pot-preview">—</strong>
         </div>
-        <p class="hint" id="expiry">The code works once, for this session only.</p>
+        <p class="hint" id="expiry">This code works once.</p>
         <label class="field">
           <span>Payout code</span>
           <input id="code" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" spellcheck="false" />
@@ -57,7 +61,7 @@
           <span>Wallet address</span>
           <input id="wallet" placeholder="0x…" autocomplete="off" spellcheck="false" />
         </label>
-        <button class="btn primary" id="claim-btn">Send payout with Tokenpe</button>
+        <button class="btn primary" id="claim-btn">Withdraw with Tokenpe</button>
         <p class="hint" id="mode-note"></p>
       </section>
 
@@ -72,8 +76,8 @@
     </main>
 
     <footer class="site-foot">
-      <p>This page is a sample merchant. Tokenpe handles the payment and the payout.</p>
-      <a href="/">Back to Mines</a>
+      <p>Sample page. Tokenpe handles payment and payout.</p>
+      <a href="/">Back</a>
     </footer>
 
     <script type="module" src="/claim.js"></script>

@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>tokenpearena · Sample store</title>
-    <meta name="description" content="A sample merchant site. Players deposit, play Mines, and withdraw with Tokenpe." />
+    <title>arena · Sample</title>
+    <meta name="description" content="A sample page. Deposit, play Mines, and withdraw with Tokenpe." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -14,8 +14,13 @@
   </head>
   <body class="demo">
     <header class="topbar">
-      <a class="brand" href="/">tokenpearena</a>
-      <p class="brand-note">Sample store · Payments by Tokenpe</p>
+      <a class="brand" href="/">
+        <span class="brand-text">
+          <span class="brand-kicker">Sample</span>
+          <span>arena</span>
+        </span>
+      </a>
+      <p class="brand-note">Payments by Tokenpe</p>
       <div class="topbar-right">
         <div class="share" id="balance-box" hidden>
           <span class="label">Balance</span>
@@ -26,9 +31,8 @@
 
     <main class="shell">
       <section class="demo-hero">
-        <p class="kicker">Sample merchant</p>
-        <h1 id="title">Pay with Tokenpe, then play Mines</h1>
-        <p class="lede" id="sub">Deposit, open a few tiles, and withdraw what is left. Tokenpe moves the money.</p>
+        <h1 id="title">Deposit, play, withdraw</h1>
+        <p class="lede" id="sub">Pay with Tokenpe, play Mines, then cash out.</p>
       </section>
 
       <ol class="demo-steps" id="demo-steps">
@@ -50,7 +54,7 @@
         <div class="mines-layout game-frame">
           <div class="mines-controls">
             <div class="field">
-              <label for="bet">Bet amount</label>
+              <label for="bet">Bet</label>
               <div class="bet-group">
                 <span class="bet-unit">$</span>
                 <input id="bet" inputmode="decimal" value="0.10" autocomplete="off" />
@@ -84,7 +88,7 @@
       </section>
 
       <div class="cashout-bar" id="cashout-bar" hidden>
-        <button class="btn primary" id="cashout-btn" data-busy>Withdraw balance</button>
+        <button class="btn primary" id="cashout-btn" data-busy>Withdraw</button>
       </div>
 
       <section class="block" id="history-block" hidden>
@@ -96,7 +100,7 @@
     </main>
 
     <footer class="site-foot">
-      <p>This page is a sample merchant. Tokenpe handles the payment and the payout.</p>
+      <p>Sample page. Tokenpe handles payment and payout.</p>
     </footer>
 
     <script type="module" src="/mines/mines.js"></script>

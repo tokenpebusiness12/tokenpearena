@@ -1,4 +1,4 @@
-# tokenpearena
+# arena
 
 A sample merchant site for Tokenpe client demos. The public page is one Mines game: the player
 pays through the **real hosted checkout**, plays, and withdraws the balance from the
@@ -7,7 +7,7 @@ redirect home so a client sees only this storefront.
 
 | Surface | Path | What a client sees |
 | --- | --- | --- |
-| Sample store | `/` | tokenpearena Mines: deposit, play, withdraw |
+| Sample page | `/` | arena Mines: deposit, play, withdraw |
 | Withdraw | `/claim` | Payout code and wallet form |
 | Presenter console | `/console` | Merchant wallet, deposits, claims |
 
@@ -194,7 +194,7 @@ into a winning code, claimed on the same `/claim` page.
 
 | Method + path | Purpose |
 | --- | --- |
-| `GET /` | Sample merchant Mines page |
+| `GET /` | Sample arena Mines page |
 | `POST /api/rooms` | Create a room (seat A) |
 | `POST /api/join` | Join with a join code (seat B) |
 | `POST /api/rooms/:id/deposit` | Create/reuse this seat's Tokenpe payment |

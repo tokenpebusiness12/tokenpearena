@@ -89,6 +89,20 @@ button, input, select { font: inherit; color: inherit; }
 
 .brand em { font-style: inherit; color: var(--green); }
 
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.brand-kicker {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .brand-note {
   margin: 0;
   color: var(--muted);
