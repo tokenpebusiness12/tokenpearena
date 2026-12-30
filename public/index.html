@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>arena · Sample</title>
-    <meta name="description" content="A sample page. Deposit, play Mines, and withdraw with Tokenpe." />
+    <title>Sample Arena</title>
+    <meta name="description" content="A sample game for testing Tokenpe checkout." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -14,43 +14,91 @@
   </head>
   <body class="demo">
     <header class="topbar">
-      <a class="brand" href="/">
-        <span class="brand-text">
-          <span class="brand-kicker">Sample</span>
-          <span>arena</span>
-        </span>
-      </a>
-      <p class="brand-note">Payments by Tokenpe</p>
+      <a class="brand" href="/">Sample Arena</a>
       <div class="topbar-right">
         <div class="share" id="balance-box" hidden>
           <span class="label">Balance</span>
           <strong id="balance">$0.00</strong>
         </div>
+        <p class="sample-pill">Sample game for testing checkout</p>
       </div>
     </header>
 
     <main class="shell">
-      <section class="demo-hero">
-        <h1 id="title">Deposit, play, withdraw</h1>
-        <p class="lede" id="sub">Pay with Tokenpe, play Mines, then cash out.</p>
+      <section class="home-layout" id="home-layout">
+        <aside class="preview-card" id="preview-card" aria-label="Example Mines round">
+          <div class="preview-head">
+            <h2>Mines</h2>
+            <span>Example round</span>
+          </div>
+          <div class="preview-board" aria-hidden="true">
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile gem"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile gem"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile gem"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile gem"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile mine"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+          </div>
+          <p class="preview-legend">
+            <span><i class="legend-gem"></i> Gem: keep going</span>
+            <span><i class="legend-mine"></i> Mine: round over</span>
+          </p>
+        </aside>
+
+        <section class="deposit-panel" id="setup">
+          <h1 id="title">Deposit to play Mines</h1>
+          <p class="lede" id="sub">Find gems, avoid the mines, then withdraw what you win, up to $25.</p>
+          <p class="return-note" id="return-note" hidden></p>
+
+          <p class="amount-label">Deposit amount</p>
+          <div class="amount-chips" id="amount-chips">
+            <button type="button" class="amount-chip is-selected" data-amount="1.00">$1</button>
+            <button type="button" class="amount-chip" data-amount="2.00">$2</button>
+            <button type="button" class="amount-chip" data-amount="5.00">$5</button>
+            <button type="button" class="amount-chip" data-amount="other">Other</button>
+          </div>
+          <label class="field other-amount" id="other-amount" hidden>
+            <span>Other amount</span>
+            <input id="deposit-amount" inputmode="decimal" value="1.00" autocomplete="off" />
+          </label>
+
+          <button class="btn primary deposit-btn" id="pay-btn" type="button">Deposit $1.00</button>
+          <p class="hint center">You'll pay on Tokenpe, then come back here to play.</p>
+
+          <p class="free-play">
+            Just looking?
+            <button type="button" class="text-link" id="demo-btn">Play free with $10 play money</button>
+          </p>
+        </section>
       </section>
 
-      <ol class="demo-steps" id="demo-steps">
-        <li data-step="deposit" class="is-current"><span>1</span> Deposit</li>
-        <li data-step="play"><span>2</span> Play</li>
-        <li data-step="withdraw"><span>3</span> Withdraw</li>
-      </ol>
-
       <p class="paid-banner" id="paid-banner" hidden></p>
-
-      <section class="ticket house-setup" id="setup" hidden></section>
 
       <section class="play" id="fund" hidden>
         <h2>Complete the deposit</h2>
         <div id="fund-body"></div>
       </section>
 
-      <section class="play" id="game" hidden>
+      <section class="play-stage" id="game" hidden>
         <div class="mines-layout game-frame">
           <div class="mines-controls">
             <div class="field">
@@ -77,8 +125,16 @@
             </div>
             <p class="hint" id="round-note"></p>
           </div>
-          <div class="mines-stage">
+          <div class="mines-stage preview-card live-board">
+            <div class="preview-head">
+              <h2>Mines</h2>
+              <span id="board-caption">Live board</span>
+            </div>
             <div class="mines-board" id="board" aria-label="Mines board"></div>
+            <p class="preview-legend">
+              <span><i class="legend-gem"></i> Gem: keep going</span>
+              <span><i class="legend-mine"></i> Mine: round over</span>
+            </p>
           </div>
         </div>
       </section>
@@ -98,10 +154,6 @@
 
       <div class="toast" id="toast" hidden></div>
     </main>
-
-    <footer class="site-foot">
-      <p>Sample page. Tokenpe handles payment and payout.</p>
-    </footer>
 
     <script type="module" src="/mines/mines.js"></script>
   </body>

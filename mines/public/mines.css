@@ -29,57 +29,16 @@
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 10px;
-  width: min(100%, 420px);
+  width: 100%;
 }
 
 .tile {
   width: 100%;
   aspect-ratio: 1;
   border: 0;
-  border-radius: 10px;
-  background: #e0e7ff;
-  box-shadow: 0 0 0 1px #a5b4fc, 0 4px 0 #818cf8;
+  border-radius: 12px;
+  background: #4338ca;
   cursor: pointer;
-  transition: transform 100ms ease, background 100ms ease;
 }
-
-.tile:not(:disabled):hover { background: #c7d2fe; transform: translateY(-2px); }
 
 .tile:disabled { cursor: default; }
-
-.tile.gem, .tile.mine, .tile.boom, .tile.dim {
-  background: #ffffff;
-  box-shadow: 0 0 0 1px #c7d2fe;
-  transform: none;
-}
-
-.tile.gem::after {
-  content: "";
-  display: block;
-  width: 38%;
-  aspect-ratio: 1;
-  margin: auto;
-  border-radius: 4px;
-  background: linear-gradient(135deg, #818cf8, #4f46e5 60%, #3730a3);
-  transform: rotate(45deg);
-}
-
-.tile.mine::after, .tile.boom::after {
-  content: "";
-  display: block;
-  width: 42%;
-  aspect-ratio: 1;
-  margin: auto;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fca5a5, #dc2626 60%, #991b1b);
-}
-
-.tile.mine::after { opacity: 0.55; }
-
-.tile.boom { background: #fef2f2; box-shadow: inset 0 0 0 2px #dc2626; }
-
-.tile.dim::after { opacity: 0.35; }
-
-@media (prefers-reduced-motion: reduce) {
-  .tile { transition: none; }
-}

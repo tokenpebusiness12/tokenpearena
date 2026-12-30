@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --bg: #f7f8fa;
+  --bg: #f6f7fb;
   --sink: #f1f5f9;
   --panel: #ffffff;
   --raised: #ffffff;
@@ -77,6 +77,7 @@ button, input, select { font: inherit; color: inherit; }
   letter-spacing: -0.02em;
   text-decoration: none;
   white-space: nowrap;
+  color: #0f172a;
 }
 
 .brand::before {
@@ -112,8 +113,19 @@ button, input, select { font: inherit; color: inherit; }
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-left: auto;
+}
+
+.sample-pill {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .share {
@@ -135,9 +147,9 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 .shell {
-  width: min(980px, calc(100% - 40px));
+  width: min(1080px, calc(100% - 48px));
   margin: 0 auto;
-  padding: 32px 0 48px;
+  padding: 40px 0 56px;
 }
 
 .shell.narrow { width: min(560px, calc(100% - 40px)); }
@@ -449,24 +461,26 @@ select {
 
 .empty { padding: 12px 0; color: var(--muted); }
 
-.play#game { padding: 0; overflow: hidden; }
-
 .game-frame {
   display: grid;
-  grid-template-columns: 280px 1fr;
-  min-height: 480px;
+  grid-template-columns: 280px minmax(280px, 460px);
+  gap: 24px;
+  align-items: start;
+  justify-content: center;
 }
 
-.game-frame > :first-child { padding: 20px; }
+.game-frame > :first-child {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #ffffff;
+}
 
 .game-frame > :first-child .field { margin: 0 0 14px; }
 
 .game-frame > .mines-stage {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 28px;
-  background: var(--sink);
+  padding: 22px;
 }
 
 .cashout-bar { margin: 16px 0; }
@@ -474,6 +488,228 @@ select {
 .cashout-bar .btn { width: auto; }
 
 .claim-pot { align-items: flex-start; margin-bottom: 8px; }
+
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 420px) minmax(280px, 1fr);
+  gap: 48px;
+  align-items: center;
+}
+
+.preview-card {
+  padding: 22px 22px 18px;
+  border-radius: 20px;
+  background: #1e1b4b;
+  color: #ffffff;
+  box-shadow: 0 18px 40px rgb(30 27 75 / 0.18);
+}
+
+.preview-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.preview-head h2 {
+  color: #ffffff;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.preview-head span {
+  color: #c7d2fe;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.preview-board,
+.live-board .mines-board {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+.preview-tile,
+.live-board .tile {
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 12px;
+  background: #4338ca;
+}
+
+.preview-tile.gem,
+.preview-tile.mine,
+.live-board .tile.gem,
+.live-board .tile.mine,
+.live-board .tile.boom,
+.live-board .tile.dim {
+  display: grid;
+  place-items: center;
+  background: #162044;
+}
+
+.preview-tile.gem::after,
+.live-board .tile.gem::after {
+  content: "";
+  width: 22px;
+  height: 22px;
+  background: #2dd4bf;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+}
+
+.preview-tile.mine,
+.live-board .tile.boom {
+  background: #e11d48;
+}
+
+.preview-tile.mine::after,
+.live-board .tile.boom::after,
+.live-board .tile.mine::after {
+  content: "✹";
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.live-board .tile.mine {
+  background: #9f1239;
+}
+
+.live-board .tile {
+  width: 100%;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.live-board .tile:not(:disabled):hover {
+  background: #4f46e5;
+  transform: none;
+}
+
+.live-board .tile:disabled { cursor: default; }
+
+.preview-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 16px 0 0;
+  color: #e0e7ff;
+  font-size: 13px;
+}
+
+.preview-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-gem,
+.legend-mine {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+}
+
+.legend-gem {
+  background: #2dd4bf;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+}
+
+.legend-mine {
+  border-radius: 4px;
+  background: #e11d48;
+}
+
+.deposit-panel h1 {
+  margin-bottom: 10px;
+  font-size: clamp(32px, 4vw, 44px);
+}
+
+.deposit-panel .lede {
+  margin-bottom: 28px;
+  max-width: 28rem;
+}
+
+.return-note {
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.amount-label {
+  margin: 0 0 10px;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.amount-chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.amount-chip {
+  height: 48px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.amount-chip.is-selected {
+  border-color: #4f46e5;
+  box-shadow: inset 0 0 0 1px #4f46e5;
+  color: #4f46e5;
+}
+
+.other-amount { margin: 0 0 16px; }
+
+.deposit-btn {
+  height: 52px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+.hint.center { text-align: center; }
+
+.free-play {
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid #e2e8f0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.text-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4f46e5;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.play-stage { margin-top: 8px; }
+
+.live-board {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(100%, 460px);
+}
+
+.live-board .mines-board { width: 100%; }
 
 .site-foot {
   display: flex;
@@ -511,8 +747,10 @@ select {
 
 @media (max-width: 800px) {
   .topbar { flex-wrap: wrap; padding: 12px 16px; }
-  .brand-note { width: 100%; order: 3; }
-  .demo-steps, .stats, .game-frame, .select-pair { grid-template-columns: 1fr; }
-  .game-frame { min-height: 0; }
+  .sample-pill { white-space: normal; }
+  .home-layout, .demo-steps, .stats, .game-frame, .select-pair { grid-template-columns: 1fr; }
+  .home-layout { gap: 28px; }
+  .deposit-panel { order: -1; }
+  .amount-chips { grid-template-columns: repeat(2, 1fr); }
   .shell, .shell.narrow, .site-foot { width: calc(100% - 24px); }
 }
