@@ -34,7 +34,7 @@ const { server } = createApp({
 const port = Number(process.env.PORT || config.port);
 
 server.listen(port, () => {
-  console.log(`TokenPe Arena   →  http://localhost:${port}`);
+  console.log(`Northstar Play  →  http://localhost:${port}`);
   console.log(`TokenPe API     →  ${config.apiUrl}`);
   console.log(`Merchant key    →  ${config.apiKey ? (config.apiKey.startsWith("tk_live_") ? "LIVE" : "test") : "MISSING"}`);
   console.log(`Entry fee       →  $${config.entryFeeUsd} per player (pot $${(Number(config.entryFeeUsd) * 2).toFixed(2)})`);

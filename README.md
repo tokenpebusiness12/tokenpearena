@@ -1,18 +1,19 @@
-# Tokenpe Arena
+# Northstar Play
 
-Wager demos for Tokenpe. Players pay through the **real hosted checkout**, a winner gets a
-one-time code, and redeeming that code sends the prize from the **merchant's Tokenpe wallet** to
-the winner's wallet.
+A sample merchant site for Tokenpe client demos. The public page is one Mines game: the player
+pays through the **real hosted checkout**, plays, and withdraws the balance from the
+**merchant's Tokenpe wallet**. Other game engines stay on the server for tests, and their pages
+redirect home so a client sees only this storefront.
 
-| Game | Folder | Page | Players |
-| --- | --- | --- | --- |
-| Rock-Paper-Scissors | `lib/`, `public/` | `/` | Two, best of one |
-| Heads-up poker | `poker/` | `/poker` | Two, no-limit Texas Hold'em freezeout |
-| Mines | `mines/` | `/mines` | One, against the house |
-| Plinko | `plinko/` | `/plinko` | One, against the house |
+| Surface | Path | What a client sees |
+| --- | --- | --- |
+| Sample store | `/` | Northstar Play Mines: deposit, play, withdraw |
+| Withdraw | `/claim` | Payout code and wallet form |
+| Presenter console | `/console` | Merchant wallet, deposits, claims |
 
-All four run in one server and share the deposit, winning-code, claim and payout path. Each game
-folder holds its rules (`engine.mjs`), its HTTP routes (`routes.mjs`) and its pages (`public/`).
+Poker, Plinko, Cross the Road, and the old lobby stay in the repo for tests. Their public pages
+redirect to `/`. Each game folder holds its rules (`engine.mjs`), its HTTP routes (`routes.mjs`)
+and its pages (`public/`).
 
 This is a demo app, not a product surface. It exists to show the money path on one screen.
 
@@ -99,6 +100,12 @@ Payouts are awaited inside the request because work after the response is not gu
 Vercel. The claim id remains the withdrawal idempotency key, so a retry cannot pay twice.
 
 ## The demo path
+
+Open `/`. The player deposits with Tokenpe, plays Mines, then withdraws the balance to a wallet.
+`/console` is the presenter view of the merchant wallet. If checkout is unavailable, **Play free**
+starts a labeled play-money session that is not paid out.
+
+The older room flow is still on the API:
 
 1. **Create a room** at `/`. Seat A gets a six-character join code and a share link.
 2. **Second browser** (incognito) opens `/?join=CODE`, joins as seat B, and both seats show
@@ -187,7 +194,7 @@ into a winning code, claimed on the same `/claim` page.
 
 | Method + path | Purpose |
 | --- | --- |
-| `GET /` | Lobby |
+| `GET /` | Sample merchant Mines page |
 | `POST /api/rooms` | Create a room (seat A) |
 | `POST /api/join` | Join with a join code (seat B) |
 | `POST /api/rooms/:id/deposit` | Create/reuse this seat's Tokenpe payment |

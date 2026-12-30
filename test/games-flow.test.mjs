@@ -395,7 +395,17 @@ test("poker: a player who stalls past the clock is folded", async () => {
 test("game pages are served from their own folders", async () => {
   const app = await boot();
   try {
-    for (const path of ["/poker", "/poker/table", "/poker/table.js", "/mines", "/mines/mines.js", "/plinko", "/plinko/plinko.js", "/plinko/physics.js", "/chicken", "/chicken/chicken.js"]) {
+    const home = await fetch(`${app.base}/`);
+    assert.equal(home.status, 200);
+    const homeHtml = await home.text();
+    assert.match(homeHtml, /Payments by Tokenpe/);
+    assert.match(homeHtml, /Northstar/);
+    for (const path of ["/mines", "/poker", "/poker/table", "/plinko", "/chicken", "/games", "/fair", "/room"]) {
+      const res = await fetch(`${app.base}${path}`, { redirect: "manual" });
+      assert.equal(res.status, 302, path);
+      assert.equal(res.headers.get("location"), "/");
+    }
+    for (const path of ["/poker/table.js", "/mines/mines.js", "/plinko/plinko.js", "/plinko/physics.js", "/chicken/chicken.js"]) {
       const res = await fetch(`${app.base}${path}`);
       assert.equal(res.status, 200, path);
     }
