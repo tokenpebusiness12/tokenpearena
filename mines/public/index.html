@@ -3,105 +3,113 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mines · TokenPe Arena</title>
+    <title>Sample Arena</title>
+    <meta name="description" content="A sample game for testing Tokenpe checkout." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/styles.css" />
     <link rel="stylesheet" href="/mines/mines.css" />
     <link rel="icon" href="/favicon.svg" />
   </head>
-  <body>
-    <aside class="sidebar">
-      <a class="brand" href="/">TokenPe <em>Arena</em></a>
-      <nav class="side-nav" aria-label="Games">
-        <p class="side-label">Originals</p>
-        <a href="/chicken"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16.5c.4-3.2 2.6-5.2 5.4-5.2h1.4L12.4 8l2.6 1.2-1.1 2.1h1a3.2 3.2 0 0 1 3 2.4l.6 2.8H4.5Z"/><path d="M8 16.5v2.2M15.2 16.5v2.2"/><circle cx="14.8" cy="9.1" r=".7"/></svg><span>Chicken</span></a>
-        <a href="/poker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c2.6 2.8 5.6 5.2 5.6 8.2a3.5 3.5 0 0 1-4.8 3.3V19h2.4v2H8.8v-2h2.4v-4.3A3.5 3.5 0 0 1 6.4 11.4c0-3 3-5.4 5.6-8.2Z"/></svg><span>Poker</span></a>
-        <a href="/mines" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l3 5-9 11L3 9l3-5Z"/><path d="M3 9h18M12 20 8.5 9 12 4l3.5 5L12 20"/></svg><span>Mines</span></a>
-        <a href="/plinko"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="8" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/><circle cx="4" cy="15" r="1.5"/><circle cx="12" cy="15" r="1.5"/><circle cx="20" cy="15" r="1.5"/><path d="M3 20h18"/></svg><span>Plinko</span></a>
-        <p class="side-label">Wallet</p>
-        <a href="/claim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V7Z"/><path d="M14 5v12" stroke-dasharray="2 2"/></svg><span>Cashier</span></a>
-        <a href="/console"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Console</span></a>
-      </nav>
-      <p class="side-foot">18+. Play responsibly.</p>
-    </aside>
-
-    <div class="main-col">
+  <body class="demo">
     <header class="topbar">
-      <a class="brand topbar-brand" href="/">TokenPe <em>Arena</em></a>
-      <nav class="top-links" aria-label="Site">
-        <a href="/">Home</a>
-        <a href="/games" aria-current="page">Games</a>
-        <a href="/claim">Cashier</a>
-      </nav>
+      <a class="brand" href="/">Sample Arena</a>
       <div class="topbar-right">
-        <a class="btn primary cashier" href="/claim">Cashier</a>
-      </div>
-    </header>
-
-    <main class="shell">
-      <section class="room-head">
-        <div>
-          <p class="kicker">Against the house</p>
-          <h1 id="title">Mines</h1>
-          <p class="lede" id="sub">Twenty-five tiles, some of them mines. Every safe tile raises the multiplier. Cash out before you hit one.</p>
-        </div>
         <div class="share" id="balance-box" hidden>
           <span class="label">Balance</span>
           <strong id="balance">$0.00</strong>
         </div>
+        <p class="sample-pill">Sample game for testing checkout</p>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="home-layout" id="home-layout">
+        <aside class="preview-card" id="preview-card" aria-label="Example Mines round">
+          <div class="preview-head">
+            <h2>Mines</h2>
+            <span>Example round</span>
+          </div>
+          <div class="preview-board" aria-hidden="true">
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile gem"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile gem"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile gem"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile gem"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile mine"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+            <span class="preview-tile"></span>
+          </div>
+          <p class="preview-legend">
+            <span><i class="legend-gem"></i> Gem: keep going</span>
+            <span><i class="legend-mine"></i> Mine: round over</span>
+          </p>
+        </aside>
+
+        <section class="deposit-panel" id="setup">
+          <h1 id="title">Deposit to play Mines</h1>
+          <p class="lede" id="sub">Find gems, avoid the mines, then withdraw what you win, up to $25.</p>
+          <p class="return-note" id="return-note" hidden></p>
+
+          <p class="amount-label">Deposit amount</p>
+          <div class="amount-chips" id="amount-chips">
+            <button type="button" class="amount-chip is-selected" data-amount="1.00">$1</button>
+            <button type="button" class="amount-chip" data-amount="2.00">$2</button>
+            <button type="button" class="amount-chip" data-amount="5.00">$5</button>
+            <button type="button" class="amount-chip" data-amount="other">Other</button>
+          </div>
+          <label class="field other-amount" id="other-amount" hidden>
+            <span>Other amount</span>
+            <input id="deposit-amount" inputmode="decimal" value="1.00" autocomplete="off" />
+          </label>
+
+          <button class="btn primary deposit-btn" id="pay-btn" type="button">Deposit $1.00</button>
+          <p class="hint center">You'll pay on Tokenpe, then come back here to play.</p>
+
+          <p class="free-play">
+            Just looking?
+            <button type="button" class="text-link" id="demo-btn">Play free with $10 play money</button>
+          </p>
+        </section>
       </section>
 
-      <section class="game-about" id="game-about">
-        <h2>Cash out before the mine.</h2>
-        <p class="lede">Twenty-five tiles. Every safe tile raises the multiplier.</p>
-        <ol class="steps">
-          <li>Deposit a balance, or play a free demo.</li>
-          <li>Choose the bet and how many mines are hidden.</li>
-          <li>Open a tile. A gem raises the payout. A mine takes the bet.</li>
-          <li>Cash out whenever you want. A real win is a one-time code at the cashier.</li>
-        </ol>
-      </section>
-
-      <section class="ticket house-setup" id="setup" hidden>
-        <h2>Buy in</h2>
-        <p class="hint">Your buy-in becomes a balance. Play as many rounds as you like, then cash out what is left to a wallet.</p>
-        <label class="field">
-          <span>Your name</span>
-          <input id="player-name" maxlength="24" placeholder="Ada" autocomplete="nickname" />
-        </label>
-        <label class="field">
-          <span>Buy-in</span>
-          <select id="buy-in"></select>
-        </label>
-        <label class="field">
-          <span>Client seed (optional)</span>
-          <input id="client-seed" maxlength="32" placeholder="Random if left blank" autocomplete="off" spellcheck="false" />
-        </label>
-        <button class="btn primary" id="start-btn">Open a session</button>
-        <button class="btn" id="demo-btn">Play free demo</button>
-        <p class="hint">$10 in play money. A demo is not paid out.</p>
-        <p class="hint" id="cap-note"></p>
-      </section>
+      <p class="paid-banner" id="paid-banner" hidden></p>
 
       <section class="play" id="fund" hidden>
-        <h2>Fund your session</h2>
+        <h2>Complete the deposit</h2>
         <div id="fund-body"></div>
       </section>
 
-      <section class="play" id="game" hidden>
+      <section class="play-stage" id="game" hidden>
         <div class="mines-layout game-frame">
           <div class="mines-controls">
             <div class="field">
-              <label for="bet">Bet amount</label>
+              <label for="bet">Bet</label>
               <div class="bet-group">
                 <span class="bet-unit">$</span>
                 <input id="bet" inputmode="decimal" value="0.10" autocomplete="off" />
                 <div class="quick">
-                  <button data-bet="half">½</button>
-                  <button data-bet="double">2×</button>
-                  <button data-bet="max">Max</button>
+                  <button data-bet="half" type="button">½</button>
+                  <button data-bet="double" type="button">2×</button>
+                  <button data-bet="max" type="button">Max</button>
                 </div>
               </div>
             </div>
@@ -117,11 +125,17 @@
             </div>
             <p class="hint" id="round-note"></p>
           </div>
-          <div class="mines-board" id="board" aria-label="Mines board"></div>
-        </div>
-        <div class="frame-foot">
-          <span class="frame-brand">TokenPe <em>Arena</em></span>
-          <a href="#fairness">Provably fair</a>
+          <div class="mines-stage preview-card live-board">
+            <div class="preview-head">
+              <h2>Mines</h2>
+              <span id="board-caption">Live board</span>
+            </div>
+            <div class="mines-board" id="board" aria-label="Mines board"></div>
+            <p class="preview-legend">
+              <span><i class="legend-gem"></i> Gem: keep going</span>
+              <span><i class="legend-mine"></i> Mine: round over</span>
+            </p>
+          </div>
         </div>
       </section>
 
@@ -130,7 +144,7 @@
       </section>
 
       <div class="cashout-bar" id="cashout-bar" hidden>
-        <button class="btn" id="cashout-btn" data-busy>End session and cash out</button>
+        <button class="btn primary" id="cashout-btn" data-busy>Withdraw</button>
       </div>
 
       <section class="block" id="history-block" hidden>
@@ -138,14 +152,8 @@
         <div id="history"></div>
       </section>
 
-      <details class="fairness" id="fairness" hidden>
-        <summary>Provably fair</summary>
-        <div id="fairness-body"></div>
-      </details>
-
       <div class="toast" id="toast" hidden></div>
     </main>
-    </div>
 
     <script type="module" src="/mines/mines.js"></script>
   </body>

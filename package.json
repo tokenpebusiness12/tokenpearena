@@ -2,7 +2,7 @@
   "name": "tokenpe-arena",
   "version": "1.0.0",
   "private": true,
-  "description": "Rock-Paper-Scissors, heads-up poker, Mines and Plinko wager demos on Tokenpe's hosted checkout.",
+  "description": "Sample merchant Mines demo that deposits, plays, and withdraws through Tokenpe.",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",

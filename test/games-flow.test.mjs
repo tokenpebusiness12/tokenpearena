@@ -395,7 +395,22 @@ test("poker: a player who stalls past the clock is folded", async () => {
 test("game pages are served from their own folders", async () => {
   const app = await boot();
   try {
-    for (const path of ["/poker", "/poker/table", "/poker/table.js", "/mines", "/mines/mines.js", "/plinko", "/plinko/plinko.js", "/plinko/physics.js", "/chicken", "/chicken/chicken.js"]) {
+    const home = await fetch(`${app.base}/`);
+    assert.equal(home.status, 200);
+    const homeHtml = await home.text();
+    assert.match(homeHtml, /Sample Arena/);
+    assert.match(homeHtml, /Sample game for testing checkout/);
+    assert.match(homeHtml, /Deposit to play Mines/);
+    for (const path of ["/mines", "/poker", "/poker/table", "/plinko", "/chicken", "/games", "/fair", "/room"]) {
+      const res = await fetch(`${app.base}${path}`, { redirect: "manual" });
+      assert.equal(res.status, 302, path);
+      assert.equal(res.headers.get("location"), "/");
+    }
+    const minesReturn = await fetch(`${app.base}/mines?id=m_keep`, { redirect: "manual" });
+    assert.equal(minesReturn.headers.get("location"), "/?id=m_keep");
+    const pokerReturn = await fetch(`${app.base}/poker?id=t_drop`, { redirect: "manual" });
+    assert.equal(pokerReturn.headers.get("location"), "/");
+    for (const path of ["/poker/table.js", "/mines/mines.js", "/plinko/plinko.js", "/plinko/physics.js", "/chicken/chicken.js"]) {
       const res = await fetch(`${app.base}${path}`);
       assert.equal(res.status, 200, path);
     }

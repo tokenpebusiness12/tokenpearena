@@ -98,10 +98,10 @@ function updatePayoutHint() {
 }
 
 const COPY = {
-  pending: ["Verifying the code", "Checking the code and the prize."],
-  processing: ["Sending the prize", "The payout is on its way to your wallet."],
+  pending: ["Verifying the code", "Checking the payout code."],
+  processing: ["Sending the payout", "The payout is on its way to your wallet."],
   pending_approval: ["Waiting for approval", "This payout is above the approval threshold."],
-  paid: ["Paid", "The prize was sent to your wallet."],
+  paid: ["Paid", "Tokenpe sent the payout to your wallet."],
   failed: ["Payout failed", "The cashier can retry this claim."],
 };
 
@@ -123,7 +123,7 @@ function renderClaim(claim) {
       <div>
         <strong>${esc(title)}</strong>
         <p>${text}</p>
-        <p>${money(claim.potUsd)} pot → <span class="mono">${esc(claim.walletAddress)}</span></p>
+        <p>${money(claim.potUsd)} → <span class="mono">${esc(claim.walletAddress)}</span></p>
         ${
           claim.destChain
             ? `<p>${esc(claim.destChain)}${claim.destSymbol ? ` · ${esc(claim.destSymbol)}` : ""}</p>`
@@ -184,7 +184,7 @@ $("claim-btn").addEventListener("click", async () => {
   const code = $("code").value.trim();
   const walletAddress = $("wallet").value.trim();
   const option = selectedOption();
-  if (!code) return toast(toastEl, "Enter the winning code.");
+  if (!code) return toast(toastEl, "Enter the payout code.");
 
   const family = option?.family || "EVM";
   if (!validAddress(family, walletAddress)) {
@@ -234,8 +234,8 @@ async function boot() {
 
     $("mode-note").textContent =
       config.payoutMode === "simulated"
-        ? "Practice mode. This claim is marked paid and no USDC moves."
-        : "The prize is sent to the wallet address you enter.";
+        ? "Practice mode. This payout is marked paid and no USDC moves."
+        : "Tokenpe sends this balance from the merchant wallet to the address you enter.";
 
     try {
       const catalog = await api("/api/payout-options");

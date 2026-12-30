@@ -77,6 +77,7 @@ function renderGame(view) {
 const house = createHouse({
   game: "mines",
   label: "Mines",
+  homePath: "/",
   renderGame,
   preview: () => paintBoard({ active: null }),
   historyHead: "<th>Mines</th><th>Tiles</th>",
